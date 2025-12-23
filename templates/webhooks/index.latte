@@ -1,0 +1,104 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}API Webhooks{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-center">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="card bg-base-100 shadow-xl">
+              <div class="card-body">
+                <h2 class="card-title text-primary">Add Webhook</h2>
+                <form action="/webhooks" method="POST" class="space-y-4">
+                  <div class="form-control">
+                    <label class="label"><span class="label-text">Name</span></label>
+                    <input type="text" name="name" class="input input-bordered" required />
+                  </div>
+                  <div class="form-control">
+                    <label class="label"><span class="label-text">URL</span></label>
+                    <input type="url" name="url" class="input input-bordered" required />
+                  </div>
+                  <div class="form-control">
+                    <label class="label"><span class="label-text">Event Type</span></label>
+                    <select name="event_type" class="select select-bordered">
+                        <option value="all">All Events</option>
+                        <option value="Newchannel">New Channel</option>
+                        <option value="Hangup">Hangup</option>
+                        <option value="Newstate">New State</option>
+                    </select>
+                  </div>
+                  <div class="form-control">
+                    <label class="label cursor-pointer">
+                      <span class="label-text">Enabled</span> 
+                      <input type="checkbox" name="is_enabled" class="checkbox checkbox-primary" checked />
+                    </label>
+                  </div>
+                  <button type="submit" class="btn btn-primary w-full mt-4">Save Webhook</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl md:col-span-2">
+              <div class="card-body">
+                <h2 class="card-title">Existing Webhooks</h2>
+                <div class="overflow-x-auto">
+                    <table class="table w-full">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>URL</th>
+                                <th>Event</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {foreach $webhooks as $webhook}
+                            <tr>
+                                <td>{$webhook['name']}</td>
+                                <td>{$webhook['url']}</td>
+                                <td>{$webhook['event_type']}</td>
+                                <td>
+                                    <span class="badge {if $webhook['is_enabled']}badge-success{else}badge-ghost{/if}">
+                                        {if $webhook['is_enabled']}Enabled{else}Disabled{/if}
+                                    </span>
+                                </td>
+                                <td>
+                                    <form action="/webhooks/delete/{$webhook['id']}" method="POST" onsubmit="return confirm('Are you sure?')">
+                                        <button class="btn btn-sm btn-ghost text-error">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {/foreach}
+                            {if empty($webhooks)}
+                            <tr>
+                                <td colspan="5" class="text-center italic text-neutral-content/60 py-4">No webhooks configured.</td>
+                            </tr>
+                            {/if}
+                        </tbody>
+                    </table>
+                </div>
+              </div>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'webhooks'}
+</div>
+{/block}

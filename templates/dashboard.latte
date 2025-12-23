@@ -1,0 +1,217 @@
+{layout 'layout.latte'}
+{import '_sidebar.latte'}
+
+{block title}Dashboard{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-center">
+    <!-- Page content here -->
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300 border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="stats shadow">
+              <div class="stat">
+                <div class="stat-title">{_ 'AMI Status'}</div>
+                <div class="stat-value text-sm {if str_contains($ami_status, 'Connected')}text-success{else}text-error{/if}">{$ami_status}</div>
+                <div class="stat-desc">Asterisk Manager Interface</div>
+              </div>
+            </div>
+            
+            <div class="stats shadow">
+              <div class="stat">
+                <div class="stat-title">{_ 'Extensions'}</div>
+                <div class="stat-value text-primary">{$stats['extensions']}</div>
+                <div class="stat-desc">{_ 'Configured endpoints'}</div>
+              </div>
+            </div>
+
+            <div class="stats shadow">
+              <div class="stat">
+                <div class="stat-title">{_ 'Trunks'}</div>
+                <div class="stat-value text-accent">{$stats['trunks']}</div>
+                <div class="stat-desc">{_ 'Active trunks'}</div>
+              </div>
+            </div>
+
+            <div class="stats shadow">
+              <div class="stat">
+                <div class="stat-title">{_ 'System Load'}</div>
+                <div class="stat-value text-secondary">{$system['cpu']}</div>
+                <div class="stat-desc">Uptime: {$system['uptime']}</div>
+              </div>
+            </div>
+
+            <div class="stats shadow">
+              <div class="stat">
+                <div class="stat-title">{_ 'RAM Usage'}</div>
+                <div class="stat-value text-accent">{$system['ram']}%</div>
+                <div class="stat-desc">{_ 'Memory Load'}</div>
+              </div>
+            </div>
+
+            <div class="stats shadow">
+              <div class="stat">
+                <div class="stat-title">{_ 'Blocked IPs'}</div>
+                <div class="stat-value text-error">{count($blocked_ips)}</div>
+                <div class="stat-desc">{_ 'Total across all jails'}</div>
+              </div>
+            </div>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card bg-base-100 shadow-xl col-span-1 lg:col-span-2">
+                <div class="card-body">
+                    <h2 class="card-title">{_ 'Visual Blocking Map'}</h2>
+                    <div id="map" style="height: 400px;" class="rounded-lg"></div>
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function() {
+                            var map = L.map('map').setView([20, 0], 2);
+                            L.tileLayer('https://{l}s{r}.tile.openstreetmap.org/{l}z{r}/{l}x{r}/{l}y{r}.png', {
+                                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                            }).addTo(map);
+
+                            var blockedIps = {$blocked_ips|noescape};
+                            blockedIps.forEach(function(item) {
+                                if (item.geo && item.geo.latitude && item.geo.longitude) {
+                                    L.marker([item.geo.latitude, item.geo.longitude])
+                                        .addTo(map)
+                                        .bindPopup('<b>IP:</b> ' + item.ip + '<br><b>Jail:</b> ' + item.jail + '<br><b>Location:</b> ' + (item.geo.city || 'Unknown') + ', ' + item.geo.country_name);
+                                }
+                            });
+                        });
+                    </script>
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl" x-data="{ 
+                channels: [], 
+                loading: true,
+                fetchChannels() {
+                    fetch('/api/monitoring/channels')
+                        .then(res => res.json())
+                        .then(data => {
+                            this.channels = data;
+                            this.loading = false;
+                        });
+                },
+                hangup(channel) {
+                    if (confirm('Are you sure you want to hangup this channel?')) {
+                        fetch('/api/monitoring/hangup?channel=' + encodeURIComponent(channel), { method: 'POST' })
+                            .then(() => this.fetchChannels());
+                    }
+                },
+                transfer(channel) {
+                    let exten = prompt('Enter extension to transfer to:');
+                    if (exten) {
+                        fetch('/api/monitoring/transfer?channel=' + encodeURIComponent(channel) + '&exten=' + exten, { method: 'POST' })
+                            .then(() => this.fetchChannels());
+                    }
+                },
+                spy(channel) {
+                    let exten = prompt('Enter YOUR extension to receive the spy call:');
+                    if (exten) {
+                        fetch('/api/monitoring/spy?channel=' + encodeURIComponent(channel) + '&extension=' + exten, { method: 'POST' })
+                            .then(() => alert('Spy call originated to ' + exten));
+                    }
+                }
+            }" x-init="fetchChannels(); setInterval(() => fetchChannels(), 5000)">
+              <div class="card-body">
+                <h2 class="card-title flex justify-between">
+                    {_ 'Active Channels'}
+                    <span class="badge badge-primary" x-text="channels.length">0</span>
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="table table-xs w-full">
+                        <thead>
+                            <tr>
+                                <th>{_ 'Channel'}</th>
+                                <th>{_ 'Caller ID'}</th>
+                                <th>{_ 'State'}</th>
+                                <th>{_ 'Duration'}</th>
+                                <th>{_ 'Actions'}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="channel in channels" :key="channel.channel">
+                                <tr>
+                                    <td x-text="channel.channel" class="font-mono text-xs"></td>
+                                    <td x-text="channel.callerid"></td>
+                                    <td><span class="badge badge-success badge-xs" x-text="channel.state"></span></td>
+                                    <td x-text="channel.duration"></td>
+                                    <td class="flex gap-1">
+                                        <button @click="spy(channel.channel)" class="btn btn-ghost btn-xs text-info" title="Spy">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                        </button>
+                                        <button @click="transfer(channel.channel)" class="btn btn-ghost btn-xs text-warning" title="Transfer">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                                        </button>
+                                        <button @click="hangup(channel.channel)" class="btn btn-ghost btn-xs text-error" title="Hangup">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr x-show="channels.length === 0 && !loading">
+                                <td colspan="4" class="text-center italic opacity-50">{_ 'No active channels'}</td>
+                            </tr>
+                            <tr x-show="loading">
+                                <td colspan="4" class="text-center"><span class="loading loading-spinner loading-md"></span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+              <div class="card-body">
+                <h2 class="card-title">{_ 'Asterisk Status'}</h2>
+                <div class="overflow-x-auto">
+                    <table class="table w-full">
+                        <tbody>
+                            <tr>
+                                <td>{_ 'AMI Status'}</td>
+                                <td><span class="badge {if str_contains($ami_status, 'Connected')}badge-success{else}badge-error{/if}">{$ami_status}</span></td>
+                            </tr>
+                            <tr>
+                                <td>{_ 'Asterisk Uptime'}</td>
+                                <td>{$asterisk_uptime}</td>
+                            </tr>
+                            <tr>
+                                <td>{_ 'Asterisk Version'}</td>
+                                <td>{$asterisk_version}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+              <div class="card-body">
+                <h2 class="card-title">{_ 'Welcome back, %s!', $user['username']}</h2>
+                <p>{_ 'This is your Asterisk administration dashboard. From here you can manage extensions, trunks, and call routing.'}</p>
+                <div class="card-actions justify-end mt-4">
+                  <a href="/extensions" class="btn btn-primary">{_ 'Manage Extensions'}</a>
+                  <a href="/config" class="btn btn-ghost">{_ 'System Settings'}</a>
+                </div>
+              </div>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'dashboard'}
+</div>
+{/block}

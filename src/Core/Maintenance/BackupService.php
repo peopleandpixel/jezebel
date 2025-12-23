@@ -1,0 +1,143 @@
+<?php
+
+namespace Jezebel\Core\Maintenance;
+
+use Jezebel\Infrastructure\Config\ConfigService;
+use ZipArchive;
+
+class BackupService
+{
+    private string $backupDir;
+
+    public function __construct(
+        private ConfigService $configService
+    ) {
+        $this->backupDir = __DIR__ . '/../../../var/backups';
+        if (!is_dir($this->backupDir)) {
+            mkdir($this->backupDir, 0755, true);
+        }
+    }
+
+    public function createBackup(): string
+    {
+        $settings = $this->configService->getSettings();
+        $timestamp = date('Ymd-His');
+        $filename = "backup-$timestamp.zip";
+        $filePath = $this->backupDir . '/' . $filename;
+
+        $zip = new ZipArchive();
+        if ($zip->open($filePath, ZipArchive::CREATE) !== true) {
+            throw new \RuntimeException("Cannot create backup file: $filePath");
+        }
+
+        // Backup Database
+        $dbPath = $settings['db']['database'];
+        if (file_exists($dbPath)) {
+            $zip->addFile($dbPath, 'database.sqlite');
+        }
+
+        // Backup Local Config
+        $localConfig = __DIR__ . '/../../../config/local.php';
+        if (file_exists($localConfig)) {
+            $zip->addFile($localConfig, 'local.php');
+        }
+
+        // Backup Asterisk Config if possible
+        $asteriskPath = $settings['asterisk']['config_path'] ?? '/etc/asterisk/';
+        if (is_dir($asteriskPath)) {
+            $this->addDirToZip($zip, $asteriskPath, 'asterisk_conf');
+        }
+
+        $zip->close();
+
+        return $filename;
+    }
+
+    private function addDirToZip(ZipArchive $zip, string $path, string $zipPath): void
+    {
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($path),
+            \RecursiveIteratorIterator::LEAVES_ONLY
+        );
+
+        foreach ($files as $name => $file) {
+            if (!$file->isDir()) {
+                $filePath = $file->getRealPath();
+                $relativePath = $zipPath . '/' . substr($filePath, strlen($path) + 1);
+                $zip->addFile($filePath, $relativePath);
+            }
+        }
+    }
+
+    public function listBackups(): array
+    {
+        $backups = [];
+        $files = glob($this->backupDir . '/backup-*.zip');
+        foreach ($files as $file) {
+            $backups[] = [
+                'filename' => basename($file),
+                'size' => filesize($file),
+                'date' => date('Y-m-d H:i:s', filemtime($file))
+            ];
+        }
+        usort($backups, fn($a, $b) => $b['date'] <=> $a['date']);
+        return $backups;
+    }
+
+    public function deleteBackup(string $filename): void
+    {
+        $path = $this->backupDir . '/' . $filename;
+        if (file_exists($path) && str_starts_with($filename, 'backup-') && str_ends_with($filename, '.zip')) {
+            unlink($path);
+        }
+    }
+
+    public function restoreBackup(string $filename): void
+    {
+        $path = $this->backupDir . '/' . $filename;
+        if (!file_exists($path)) {
+            throw new \RuntimeException("Backup file not found: $filename");
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($path) === true) {
+            $tempDir = __DIR__ . '/../../../tmp/restore_' . uniqid();
+            mkdir($tempDir, 0755, true);
+            $zip->extractTo($tempDir);
+            $zip->close();
+
+            // Restore Database
+            if (file_exists($tempDir . '/database.sqlite')) {
+                $settings = $this->configService->getSettings();
+                copy($tempDir . '/database.sqlite', $settings['db']['database']);
+            }
+
+            // Restore Local Config
+            if (file_exists($tempDir . '/local.php')) {
+                copy($tempDir . '/local.php', __DIR__ . '/../../../config/local.php');
+            }
+
+            // Clean up
+            $this->recursiveRmdir($tempDir);
+        } else {
+            throw new \RuntimeException("Failed to open backup zip");
+        }
+    }
+
+    private function recursiveRmdir($dir): void
+    {
+        if (is_dir($dir)) {
+            $objects = scandir($dir);
+            foreach ($objects as $object) {
+                if ($object != "." && $object != "..") {
+                    if (is_dir($dir . DIRECTORY_SEPARATOR . $object) && !is_link($dir . DIRECTORY_SEPARATOR . $object)) {
+                        $this->recursiveRmdir($dir . DIRECTORY_SEPARATOR . $object);
+                    } else {
+                        unlink($dir . DIRECTORY_SEPARATOR . $object);
+                    }
+                }
+            }
+            rmdir($dir);
+        }
+    }
+}

@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.drawflow {
+    background-size: 20px 20px;
+    background-image: radial-gradient(#4a5568 1px, transparent 1px);
+}
+
+.drawflow .drawflow-node {
+    background: hsl(var(--b1));
+    border: 1px solid hsl(var(--bc) / 0.1);
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    color: hsl(var(--bc));
+    padding: 10px;
+    width: 200px !important;
+}
+
+.drawflow .drawflow-node.selected {
+    border-color: hsl(var(--p));
+    box-shadow: 0 0 0 2px hsl(var(--p) / 0.2);
+}
+
+.drawflow .drawflow-node .inputs, .drawflow .drawflow-node .outputs {
+    top: 0;
+}
+
+.drawflow .drawflow-node .input, .drawflow .drawflow-node .output {
+    background: hsl(var(--p));
+    border: 2px solid hsl(var(--b1));
+}
+
+.drawflow .connection .main-path {
+    stroke: hsl(var(--p));
+    stroke-width: 3px;
+}
+
+/* Custom styles can go here */

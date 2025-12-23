@@ -1,0 +1,99 @@
+{layout 'layout.latte'}
+{import '_sidebar.latte'}
+
+{block title}{_ 'Dialplan Visualizer'}{/block}
+
+{block content}
+<script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'default' });
+</script>
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-base-content">{_ 'Dialplan Visualizer'}</h1>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 mb-8">
+            <div class="card bg-base-100 shadow-xl overflow-hidden">
+                <div class="card-body p-0">
+                    <div class="bg-base-200 p-4 border-b border-base-300 flex justify-between items-center">
+                        <h2 class="card-title text-sm">{_ 'Visual Flow'}</h2>
+                        <button class="btn btn-xs btn-primary" onclick="window.location.reload()">{_ 'Refresh'}</button>
+                    </div>
+                    <div class="p-4 bg-white overflow-auto flex justify-center">
+                        <pre class="mermaid">
+                            {$mermaid|noescape}
+                        </pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6">
+            {foreach $contexts as $contextName => $contextData}
+                <div class="card bg-base-100 shadow-xl border-l-4 border-primary">
+                    <div class="card-body">
+                        <h2 class="card-title text-primary">[{$contextName}]</h2>
+                        <div class="overflow-x-auto mt-4">
+                            <table class="table table-sm w-full">
+                                <thead>
+                                    <tr>
+                                        <th class="w-1/4">{_ 'Extension'}</th>
+                                        <th>{_ 'Priority'} / {_ 'Application'}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {foreach $contextData as $key => $values}
+                                        {if $key === 'exten'}
+                                            {foreach (is_array($values) ? $values : [$values]) as $val}
+                                                {var $parts = explode(',', $val, 2)}
+                                                <tr>
+                                                    <td class="font-bold">{$parts[0]}</td>
+                                                    <td>
+                                                        <span class="badge badge-outline badge-sm mr-2">{explode(',', $parts[1] ?? '1')[0]}</span>
+                                                        <code class="text-xs text-secondary">{substr($parts[1] ?? '', strpos($parts[1] ?? '', ',') + 1)}</code>
+                                                    </td>
+                                                </tr>
+                                            {/foreach}
+                                        {elseif $key === 'include'}
+                                             {foreach (is_array($values) ? $values : [$values]) as $val}
+                                                <tr>
+                                                    <td class="italic text-opacity-50">include</td>
+                                                    <td class="text-info">=> {$val}</td>
+                                                </tr>
+                                             {/foreach}
+                                        {/if}
+                                    {/foreach}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            {/foreach}
+            
+            {if empty($contexts)}
+                <div class="alert alert-warning">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                    <span>{_ 'No dialplan contexts found or extensions.conf is empty.'}</span>
+                </div>
+            {/if}
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'dialplan'}
+</div>
+{/block}

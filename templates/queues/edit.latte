@@ -1,0 +1,102 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}{if $isNew}Create Queue{else}Edit Queue{/if}{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-start">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold">{if $isNew}Create New Queue{else}Edit Queue: {$queue['name']}{/if}</h1>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl max-w-2xl">
+            <div class="card-body">
+                <form action="/queues/create" method="POST">
+                    <input type="hidden" name="{$csrf_token()['nameKey']}" value="{$csrf_token()['name']}">
+                    <input type="hidden" name="{$csrf_token()['valueKey']}" value="{$csrf_token()['value']}">
+                    
+                    <div class="form-control w-full">
+                        <label class="label">
+                            <span class="label-text">Queue Name</span>
+                        </label>
+                        <input type="text" name="name" value="{$queue['name'] ?? ''}" placeholder="support" class="input input-bordered w-full" {if !$isNew}readonly{/if} required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Strategy</span>
+                        </label>
+                        <select name="strategy" class="select select-bordered w-full">
+                            <option value="ringall" {if ($queue['strategy'] ?? '') === 'ringall'}selected{/if}>Ring All</option>
+                            <option value="leastrecent" {if ($queue['strategy'] ?? '') === 'leastrecent'}selected{/if}>Least Recent</option>
+                            <option value="fewestcalls" {if ($queue['strategy'] ?? '') === 'fewestcalls'}selected{/if}>Fewest Calls</option>
+                            <option value="random" {if ($queue['strategy'] ?? '') === 'random'}selected{/if}>Random</option>
+                            <option value="rrmemory" {if ($queue['strategy'] ?? '') === 'rrmemory'}selected{/if}>Round Robin Memory</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Members (comma separated extensions)</span>
+                        </label>
+                        {var $members = ''}
+                        {if isset($queue['member'])}
+                            {foreach (is_array($queue['member']) ? $queue['member'] : [$queue['member']]) as $m}
+                                {var $m_clean = str_replace('PJSIP/', '', $m)}
+                                {if !$iterator->first}{var $members = $members . ', '}{/if}
+                                {var $members = $members . $m_clean}
+                            {/foreach}
+                        {/if}
+                        <input type="text" name="members" value="{$members}" placeholder="101, 102" class="input input-bordered w-full" />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Agent Timeout (seconds)</span>
+                        </label>
+                        <input type="number" name="timeout" value="{$queue['timeout'] ?? 15}" class="input input-bordered w-full" required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Retry (seconds)</span>
+                        </label>
+                        <input type="number" name="retry" value="{$queue['retry'] ?? 5}" class="input input-bordered w-full" required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Wrap-up Time (seconds)</span>
+                        </label>
+                        <input type="number" name="wrapuptime" value="{$queue['wrapuptime'] ?? 0}" class="input input-bordered w-full" required />
+                    </div>
+
+                    <div class="card-actions justify-end mt-6">
+                        <a href="/queues" class="btn btn-ghost">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Queue</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'queues'}
+      <li><a href="/logout" class="text-error">Logout</a></li>
+    </ul>
+  </div>
+</div>
+{/block}

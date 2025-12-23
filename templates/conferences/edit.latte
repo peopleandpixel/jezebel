@@ -1,0 +1,90 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}{if $isNew}Create Bridge{else}Edit Bridge{/if}{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-start">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold">{if $isNew}Create New Conference Bridge{else}Edit Bridge: {$conference['name']}{/if}</h1>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl max-w-2xl">
+            <div class="card-body">
+                <form action="/conferences/create" method="POST">
+                    <input type="hidden" name="{$csrf_token()['nameKey']}" value="{$csrf_token()['name']}">
+                    <input type="hidden" name="{$csrf_token()['valueKey']}" value="{$csrf_token()['value']}">
+                    
+                    <div class="form-control w-full">
+                        <label class="label">
+                            <span class="label-text">Bridge Name</span>
+                        </label>
+                        <input type="text" name="name" value="{$conference['name'] ?? ''}" placeholder="my-conference" class="input input-bordered w-full" {if !$isNew}readonly{/if} required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Max Members</span>
+                        </label>
+                        <input type="text" name="max_members" value="{$conference['max_members'] ?? '0'}" placeholder="0 for unlimited" class="input input-bordered w-full" required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Record Conference</span>
+                        </label>
+                        <select name="record_conference" class="select select-bordered w-full">
+                            <option value="yes" {if ($conference['record_conference'] ?? '') === 'yes'}selected{/if}>Yes</option>
+                            <option value="no" {if ($conference['record_conference'] ?? '') === 'no'}selected{/if}>No</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Wait for Marked User</span>
+                        </label>
+                        <select name="wait_marked" class="select select-bordered w-full">
+                            <option value="yes" {if ($conference['wait_marked'] ?? '') === 'yes'}selected{/if}>Yes</option>
+                            <option value="no" {if ($conference['wait_marked'] ?? '') === 'no'}selected{/if}>No</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Music on Hold when empty</span>
+                        </label>
+                        <select name="moh_when_empty" class="select select-bordered w-full">
+                            <option value="yes" {if ($conference['music_on_hold_when_empty'] ?? '') === 'yes'}selected{/if}>Yes</option>
+                            <option value="no" {if ($conference['music_on_hold_when_empty'] ?? '') === 'no'}selected{/if}>No</option>
+                        </select>
+                    </div>
+
+                    <div class="card-actions justify-end mt-6">
+                        <a href="/conferences" class="btn btn-ghost">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Bridge</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'conferences'}
+      <li><a href="/logout" class="text-error">Logout</a></li>
+    </ul>
+  </div>
+</div>
+{/block}

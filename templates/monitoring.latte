@@ -1,0 +1,79 @@
+{layout 'layout.latte'}
+{import '_sidebar.latte'}
+{import '_sidebar.latte'}
+
+{block title}Live Call Monitoring{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-start">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold">Live Call Monitoring</h1>
+            <div class="badge badge-secondary">Real-time</div>
+        </div>
+
+        {if $error}
+            <div class="alert alert-warning mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                <span>AMI Warning: {$error}. Showing mock data.</span>
+            </div>
+        {/if}
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Caller ID</th>
+                            <th>Context</th>
+                            <th>Extension</th>
+                            <th>State</th>
+                            <th>Application</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {foreach $channels as $chan}
+                        <tr>
+                            <td>
+                                <div class="font-mono text-xs">{$chan['channel']}</div>
+                            </td>
+                            <td>{$chan['callerid']}</td>
+                            <td>{$chan['context']}</td>
+                            <td>{$chan['extension']}</td>
+                            <td><div class="badge {if $chan['state'] == 'Up'}badge-success{else}badge-ghost{/if}">{$chan['state']}</div></td>
+                            <td><span class="font-bold">{$chan['application']}</span>({$chan['data']})</td>
+                            <td>{$chan['duration']}</td>
+                        </tr>
+                        {/foreach}
+                        {if empty($channels)}
+                        <tr>
+                            <td colspan="7" class="text-center p-10 text-base-300">No active calls.</td>
+                        </tr>
+                        {/if}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'monitoring'}
+      <li><a href="/logout" class="text-error">Logout</a></li>
+    </ul>
+  </div>
+</div>
+{/block}

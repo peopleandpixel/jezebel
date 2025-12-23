@@ -1,0 +1,155 @@
+{layout 'layout.latte'}
+{import '_sidebar.latte'}
+{import '_sidebar.latte'}
+
+{block title}Call Detail Records{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col">
+    <!-- Page content here -->
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold">Call Detail Records</h1>
+            <div class="badge badge-primary">Total: {$total}</div>
+        </div>
+
+        <div class="mb-6 card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <form method="GET" class="flex flex-wrap gap-4 items-end">
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Search</span></label>
+                        <input type="text" name="search" value="{$filters['search']}" placeholder="Number or Name..." class="input input-bordered w-full max-w-xs" />
+                    </div>
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Disposition</span></label>
+                        <select name="disposition" class="select select-bordered">
+                            <option value="">All</option>
+                            <option value="ANSWERED" {if $filters['disposition'] === 'ANSWERED'}selected{/if}>ANSWERED</option>
+                            <option value="NO ANSWER" {if $filters['disposition'] === 'NO ANSWER'}selected{/if}>NO ANSWER</option>
+                            <option value="BUSY" {if $filters['disposition'] === 'BUSY'}selected{/if}>BUSY</option>
+                            <option value="FAILED" {if $filters['disposition'] === 'FAILED'}selected{/if}>FAILED</option>
+                        </select>
+                    </div>
+                    <input type="hidden" name="sort" value="{$sort}">
+                    <input type="hidden" name="direction" value="{$direction}">
+                    <div class="form-control">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                    </div>
+                    <div class="form-control">
+                        <a href="/cdr" class="btn btn-ghost">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl overflow-x-auto">
+            <div class="card-body p-0">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>
+                                <a href="?{http_build_query(array_merge($filters, ['sort' => 'calldate', 'direction' => ($sort === 'calldate' && $direction === 'ASC' ? 'DESC' : 'ASC')]))}">
+                                    Date {if $sort === 'calldate'}{if $direction === 'ASC'}↑{else}↓{/if}{/if}
+                                </a>
+                            </th>
+                            <th>Caller ID</th>
+                            <th>
+                                <a href="?{http_build_query(array_merge($filters, ['sort' => 'src', 'direction' => ($sort === 'src' && $direction === 'ASC' ? 'DESC' : 'ASC')]))}">
+                                    Source {if $sort === 'src'}{if $direction === 'ASC'}↑{else}↓{/if}{/if}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{http_build_query(array_merge($filters, ['sort' => 'dst', 'direction' => ($sort === 'dst' && $direction === 'ASC' ? 'DESC' : 'ASC')]))}">
+                                    Destination {if $sort === 'dst'}{if $direction === 'ASC'}↑{else}↓{/if}{/if}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{http_build_query(array_merge($filters, ['sort' => 'duration', 'direction' => ($sort === 'duration' && $direction === 'ASC' ? 'DESC' : 'ASC')]))}">
+                                    Duration {if $sort === 'duration'}{if $direction === 'ASC'}↑{else}↓{/if}{/if}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{http_build_query(array_merge($filters, ['sort' => 'billsec', 'direction' => ($sort === 'billsec' && $direction === 'ASC' ? 'DESC' : 'ASC')]))}">
+                                    Billsec {if $sort === 'billsec'}{if $direction === 'ASC'}↑{else}↓{/if}{/if}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{http_build_query(array_merge($filters, ['sort' => 'disposition', 'direction' => ($sort === 'disposition' && $direction === 'ASC' ? 'DESC' : 'ASC')]))}">
+                                    Disposition {if $sort === 'disposition'}{if $direction === 'ASC'}↑{else}↓{/if}{/if}
+                                </a>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {foreach $cdrs as $cdr}
+                        <tr>
+                            <td>
+                                {var $isIncoming = strlen($cdr->src) > 4 || str_starts_with($cdr->src, '+')}
+                                {if $isIncoming}
+                                    <div class="tooltip" data-tip="Incoming">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-info">
+                                          <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
+                                        </svg>
+                                    </div>
+                                {else}
+                                    <div class="tooltip" data-tip="Outgoing">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-success">
+                                          <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                                        </svg>
+                                    </div>
+                                {/if}
+                            </td>
+                            <td>{$cdr->calldate}</td>
+                            <td>{$cdr->clid}</td>
+                            <td>{$cdr->src}</td>
+                            <td>{$cdr->dst}</td>
+                            <td>{$cdr->duration}s</td>
+                            <td>{$cdr->billsec}s</td>
+                            <td>
+                                <span class="badge {if $cdr->disposition === 'ANSWERED'}badge-success{elseif $cdr->disposition === 'NO ANSWER'}badge-warning{else}badge-error{/if}">
+                                    {$cdr->disposition}
+                                </span>
+                            </td>
+                        </tr>
+                        {/foreach}
+                        {if empty($cdrs)}
+                        <tr>
+                            <td colspan="8" class="text-center italic">No records found</td>
+                        </tr>
+                        {/if}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {if $pages > 1}
+        <div class="flex justify-center mt-6">
+            <div class="join">
+                {for $i = 1; $i <= $pages; $i++}
+                    <a href="?{http_build_query(array_merge($filters, ['sort' => $sort, 'direction' => $direction, 'page' => $i]))}" class="join-item btn {if $i === $page}btn-active{/if}">{$i}</a>
+                {/for}
+            </div>
+        </div>
+        {/if}
+    </div>
+  </div> 
+  {include sidebar active: 'cdr'}
+      <li><a href="/logout" class="text-error">Logout</a></li>
+    </ul>
+  </div>
+</div>
+{/block}

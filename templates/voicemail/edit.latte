@@ -1,0 +1,83 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}{if $isNew}Add Mailbox{else}Edit Mailbox {$voicemail['mailbox']}{/if}{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-start">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="mb-6">
+            <a href="/voicemail" class="btn btn-ghost btn-sm mb-2">← Back to Voicemail</a>
+            <h1 class="text-3xl font-bold">{if $isNew}Add New Mailbox{else}Edit Mailbox: {$voicemail['mailbox']}{/if}</h1>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl max-w-2xl">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="form-control w-full">
+                        <label class="label">
+                            <span class="label-text">Mailbox Number</span>
+                        </label>
+                        <input type="text" name="mailbox" placeholder="e.g. 6001" class="input input-bordered w-full" 
+                               value="{$voicemail['mailbox'] ?? ''}" {if !$isNew}readonly{/if} required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Context</span>
+                        </label>
+                        <input type="text" name="context" placeholder="default" class="input input-bordered w-full" 
+                               value="{$voicemail['context'] ?? 'default'}" required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Password (PIN)</span>
+                        </label>
+                        <input type="text" name="password" placeholder="e.g. 1234" class="input input-bordered w-full" 
+                               value="{$voicemail['password'] ?? ''}" required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">User Name</span>
+                        </label>
+                        <input type="text" name="name" placeholder="John Doe" class="input input-bordered w-full" 
+                               value="{$voicemail['name'] ?? ''}" required />
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Email</span>
+                        </label>
+                        <input type="email" name="email" placeholder="user@example.com" class="input input-bordered w-full" 
+                               value="{$voicemail['email'] ?? ''}" required />
+                    </div>
+
+                    <div class="card-actions justify-end mt-8">
+                        <button type="submit" class="btn btn-primary">{if $isNew}Create Mailbox{else}Save Changes{/if}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'voicemail'}
+      <li><a href="/logout" class="text-error">Logout</a></li>
+    </ul>
+  </div>
+</div>
+{/block}

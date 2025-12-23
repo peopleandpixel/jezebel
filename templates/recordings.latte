@@ -1,0 +1,64 @@
+{layout 'layout.latte'}
+{import '_sidebar.latte'}
+
+{block title}Call Recordings{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-center">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body">
+            <h2 class="card-title">Call Recordings</h2>
+            
+            <div class="overflow-x-auto mt-6">
+                <table class="table w-full">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Date</th>
+                            <th>Size</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {foreach $recordings as $recording}
+                        <tr>
+                            <td>{$recording['filename']}</td>
+                            <td>{date('Y-m-d H:i:s', $recording['mtime'])}</td>
+                            <td>{round($recording['size'] / 1024, 2)} KB</td>
+                            <td class="flex gap-2">
+                                <audio controls src="/recordings/stream/{$recording['filename']}" class="h-8"></audio>
+                                <a href="/recordings/download/{$recording['filename']}" class="btn btn-sm btn-ghost">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                </a>
+                            </td>
+                        </tr>
+                        {/foreach}
+                        {if empty($recordings)}
+                        <tr>
+                            <td colspan="4" class="text-center italic text-neutral-content/60 py-8">No recordings found.</td>
+                        </tr>
+                        {/if}
+                    </tbody>
+                </table>
+            </div>
+          </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'recordings'}
+</div>
+{/block}

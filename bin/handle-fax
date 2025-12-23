@@ -1,0 +1,47 @@
+<?php
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Jezebel\Infrastructure\Config\ConfigService;
+use Jezebel\Core\Fax\FaxService;
+use Jezebel\Infrastructure\DI\DI;
+
+$defaultsFile = __DIR__ . '/../config/defaults.php';
+$localConfigFile = __DIR__ . '/../config/local.php';
+$configService = new ConfigService($defaultsFile, $localConfigFile);
+
+$container = DI::getInstance([
+    ConfigService::class => fn() => $configService,
+    PDO::class => function() use ($configService) {
+        $db = $configService->getSettings()['db'];
+        return new PDO("sqlite:{$db['database']}");
+    }
+]);
+
+$faxService = $container->get(FaxService::class);
+
+$file = $argv[1] ?? null;
+$extension = $argv[2] ?? null;
+$callerid = $argv[3] ?? 'Unknown';
+
+if (!$file || !$extension) {
+    die("Usage: handle-fax <file> <extension> [callerid]\n");
+}
+
+$destination = $faxService->findByExtension($extension);
+
+if ($destination) {
+    $email = $destination['email'];
+    echo "Sending Fax from $callerid to $email (file: $file)\n";
+    
+    // In a real system, use a mailer (e.g. PHPMailer or Symfony Mailer)
+    // mail($email, "New Fax from $callerid", "You have received a new fax.", "From: fax@jezebel.com");
+    
+    // For now, just log it
+    file_put_contents(__DIR__ . '/../var/logs/fax.log', 
+        date('Y-m-d H:i:s') . " - Fax from $callerid to $email (file: $file)\n", 
+        FILE_APPEND
+    );
+} else {
+    echo "No email destination found for extension $extension\n";
+}

@@ -1,0 +1,55 @@
+{layout 'layout.latte'}
+
+{block title}Login{/block}
+
+{block content}
+<main class="min-h-screen flex items-center justify-center p-4 bg-grid">
+	<div class="w-full max-w-md">
+		<div class="hero bg-base-100 rounded-box shadow">
+			<div class="hero-content w-full flex-col">
+				<div class="text-center">
+					<img src="/dist/assets/logo.webp" class="mx-auto w-32 h-32 mb-4">
+				</div>
+				<div class="text-center">
+					<h1 class="text-3xl font-bold text-primary">Sign in to Jezebel</h1>
+					<p class="text-base-content/60 mt-2 text-sm">Use your administrator credentials</p>
+				</div>
+
+				<form class="card w-full bg-base-100" method="post" action="/login">
+                    {var $csrf = csrf_token()}
+                    <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                    <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
+					<div class="card-body gap-4">
+						<label class="form-control w-full">
+							<div class="label">
+								<span class="label-text">Username</span>
+							</div>
+							<input name="username"
+								   class="input input-bordered w-full"
+								   placeholder="username"
+								   value="{$username}"
+								   autocomplete="username" required>
+						</label>
+
+						<label class="form-control w-full">
+							<div class="label">
+								<span class="label-text">Password</span>
+							</div>
+							<input type="password" name="password" class="input input-bordered w-full" placeholder="••••••••" autocomplete="current-password" required>
+						</label>
+
+                        <label class="label cursor-pointer justify-start gap-2">
+                            <input type="checkbox" name="remember" class="checkbox checkbox-primary">
+                            <span class="label-text">Remember me</span>
+                        </label>
+
+						<div class="card-actions mt-2">
+							<button type="submit" class="btn btn-primary w-full">Sign in</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</main>
+{/block}

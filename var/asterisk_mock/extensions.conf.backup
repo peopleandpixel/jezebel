@@ -1,0 +1,104 @@
+[general]
+language=de
+static=yes
+writeprotect=no
+clearglobalvars=no
+
+[globals]
+CONSOLE=Console/dsp
+IAXINFO=guest
+TRUNK=DAHDI/G2
+TRUNKMSD=1
+PREFIX_INTERNATIONAL=00
+PREFIX_NATIONAL=49
+PREFIX_LOCAL=6323
+
+[prefix-calling]
+; ${PREFIX_INTERNATIONAL} - Vorwahl International (meist 00)
+; ${PREFIX_NATIONAL}      - Vorwahl des Landes
+; ${PREFIX_LOCAL}         - Vorwahl des Ortes
+exten => _ZXXX.,1,Goto(${PREFIX_INTERNATIONAL}${PREFIX_NATIONAL}${PREFIX_LOCAL}${EXTEN},1) ; + regionale Vorwahl
+exten => _0[2-9].,1,Goto(${PREFIX_INTERNATIONAL}${PREFIX_NATIONAL}${EXTEN:1},1)            ; + nationale Vorwahl
+exten => _01[5-7].,1,Goto(${PREFIX_INTERNATIONAL}${PREFIX_NATIONAL}${EXTEN:1},1)           ; + nationale Vorwahl für Handy
+exten => _[+].,1,Goto(${PREFIX_INTERNATIONAL}${EXTEN:1},1)        
+
+
+[zadarma-in]
+exten => zadarma,1,Noop(Anruf erfolgt von: "${CALLERID(name)}")
+  same => n,Dial(PJSIP/500,20,rw)
+  same => n,GotoIf($["${DIALSTATUS}" = "BUSY"]?busy:unavail)
+  same => n(unavail),VoiceMail(500@default,u)
+  same => n,Hangup()
+  same => n(busy),VoiceMail(500@default,b)
+  same => n,Hangup()
+
+[from-fonial]
+exten => fonial,1,Noop(Anruf erfolgt von: "${CALLERID(name)}")
+  same => n,Dial(PJSIP/100,30,rw)
+  same => n,GotoIf($["${DIALSTATUS}" = "BUSY"]?busy:unavail)
+  same => n(unavail),VoiceMail(500@default,u)
+  same => n,Hangup()
+  same => n(busy),VoiceMail(500@default,b)
+  same => n,Hangup()
+
+
+[dg]
+exten => 063239496277,1,Set(CALLERID(num)=${CUT(CUT(PJSIP_HEADER(read,From),@,1),:,2)})
+  same => n,Dial(PJSIP/100,30,rw)
+  same => n,GotoIf($["${DIALSTATUS}" = "BUSY"]?busy:unavail)
+  same => n(unavail),VoiceMail(100@default,u)
+  same => n,Hangup()
+  same => n(busy),VoiceMail(100@default,b)
+  same => n,Hangup()
+
+exten => fo406926ip369952_00,1,Set(CALLERID(num)=${CUT(CUT(PJSIP_HEADER(read,From),@,1),:,2)})
+  same => n,Set(CALLERID(name)="Fonial - ${CUT(CUT(PJSIP_HEADER(read,From),@,1),:,2)}")
+  same => n,Dial(PJSIP/100,30,rw)
+  same => n,GotoIf($["${DIALSTATUS}" = "BUSY"]?busy:unavail)
+  same => n(unavail),VoiceMail(100@default,u)
+  same => n,Hangup()
+  same => n(busy),VoiceMail(100@default,b)
+  same => n,Hangup()
+
+exten => zadarma,1,Set(CALLERID(num)=${CUT(CUT(PJSIP_HEADER(read,From),@,1),:,2)})
+  same => n,Set(CALLERID(name)="Portugal - ${CUT(CUT(PJSIP_HEADER(read,From),@,1),:,2)}")
+  same => n,Dial(PJSIP/500,20,rw)
+  same => n,GotoIf($["${DIALSTATUS}" = "BUSY"]?busy:unavail)
+  same => n(unavail),VoiceMail(500@default,u)
+  same => n,Hangup()
+  same => n(busy),VoiceMail(500@default,b)
+  same => n,Hangup()
+
+exten => _0.,1,Set(CALLERID(num)=063239496277)
+  same => n,Noop(PJSIP_HEADER(read,From))
+  same => n,Set(CALLERID(name)=063239496277)
+  same => n,Set(PJSIP_HEADER(add,P-Preferred-Identity)=sip:+4963239496277@dg.voip.dg-w.de)
+  same => n,Dial(PJSIP/${EXTEN}@dg)
+  same => n,Hangup()
+
+exten => _[+].,1,Set(CALLERID(num)=063239496277)
+  same => n,Set(CALLERID(name)=063239496277)
+  same => n,Set(PJSIP_HEADER(add,P-Preferred-Identity)=sip:+4963239496277@dg.voip.dg-w.de)
+  same => n,Dial(PJSIP/${EXTEN}@dg)
+  same => n,Hangup()
+
+exten => _.!,1,Dial(PJSIP/${EXTEN})
+  same => n,Hangup()
+
+
+[incoming-mobile]
+exten => s,1,Set(CALLERID(name)="Samsung - ${CALLERID(name)}")
+  same => n,NoOp(Eingehender Anruf von: ${CALLERID(all)}) 
+  same => n,Dial(PJSIP/300,30,rw)
+  same => n,Hangup()
+
+
+[internalsip]
+exten => _X.,1,Set(CALLERID(num)=063239496277)
+  same => n,Set(CALLERID(name)=063239496277)
+  same => n,Set(PJSIP_HEADER(add,P-Preferred-Identity)=sip:+4963239496277@dg.voip.dg-w.de)
+  same => n,Dial(PJSIP/${EXTEN}@dg)
+  same => n,Hangup
+
+[meetme]
+exten => 999,1,MeetMe(1000|M)

@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: mbstring, intl, pdo, sqlite3, zip
+        coverage: xdebug
+
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-progress
+
+    - name: Run Tests
+      run: ./vendor/bin/phpunit --configuration phpunit.xml
+
+    - name: Static Analysis (Optional)
+      run: echo "Add static analysis tool here if needed"
+
+    - name: Frontend Build Check
+      run: |
+        npm install
+        npm run build

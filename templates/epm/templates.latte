@@ -1,0 +1,62 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}Provisioning Templates{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-start">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold">Provisioning Templates</h1>
+            <a href="/epm" class="btn btn-ghost">Back to Devices</a>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead>
+                        <tr>
+                            <th>Template Name</th>
+                            <th>Brand / Model</th>
+                            <th>Filename Pattern</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {foreach $templates as $template}
+                        <tr>
+                            <td>{$template['name']}</td>
+                            <td>{$template['brand_name']} {$template['model_name']}</td>
+                            <td><code class="font-mono">{$template['filename_pattern']}</code></td>
+                            <td>
+                                <button class="btn btn-sm btn-ghost">Edit</button>
+                            </td>
+                        </tr>
+                        {/foreach}
+                        {if empty($templates)}
+                        <tr>
+                            <td colspan="4" class="text-center">No templates found. Please seed the database.</td>
+                        </tr>
+                        {/if}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'epm'}
+</div>
+{/block}

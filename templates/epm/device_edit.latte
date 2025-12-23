@@ -1,0 +1,60 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}Add/Edit Device{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-start">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid">
+        <div class="max-w-2xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Map Extension to MAC</h1>
+            
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <form action="/epm/devices/store" method="POST">
+                        <div class="form-control w-full mb-4">
+                            <label class="label"><span class="label-text">MAC Address</span></label>
+                            <input type="text" name="mac" placeholder="001122334455" class="input input-bordered w-full" required />
+                        </div>
+
+                        <div class="form-control w-full mb-4">
+                            <label class="label"><span class="label-text">Extension Number</span></label>
+                            <input type="text" name="extension" placeholder="1001" class="input input-bordered w-full" required />
+                        </div>
+
+                        <div class="form-control w-full mb-6">
+                            <label class="label"><span class="label-text">Provisioning Template</span></label>
+                            <select name="template_id" class="select select-bordered w-full" required>
+                                <option disabled selected>Select a template</option>
+                                {foreach $templates as $template}
+                                <option value="{$template['id']}">{$template['brand_name']} {$template['model_name']} - {$template['name']}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+
+                        <div class="card-actions justify-end">
+                            <a href="/epm" class="btn btn-ghost">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save Mapping</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+  </div> 
+  {include sidebar active: 'epm'}
+</div>
+{/block}
