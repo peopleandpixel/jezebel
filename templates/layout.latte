@@ -39,7 +39,7 @@
 
 	{ifset $current_route}
 		{var $help_key = 'help.' . $current_route}
-		{var $help_text = _($help_key)}
+		{var $help_text = ($help_key|translate)}
 		{if $help_text !== $help_key}
 			<!-- Help Button -->
 			<div class="fixed bottom-6 right-6 z-[90]" x-data="{ open: false }">

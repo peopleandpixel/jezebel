@@ -72,7 +72,140 @@ final class Template_b4bdce1d78 extends Latte\Runtime\Template
 ';
 		}
 		$this->renderBlock('content', [], 'html') /* pos 38:2 */;
-		echo '</body>
+		echo "\n";
+		if (isset($current_route)) /* pos 40:2 */ {
+			$help_key = 'help.' . $current_route /* pos 41:3 */;
+			$help_text = ($this->filters->translate)($help_key) /* pos 42:3 */;
+			if ($help_text !== $help_key) /* pos 43:3 */ {
+				echo '			<!-- Help Button -->
+			<div class="fixed bottom-6 right-6 z-[90]" x-data="{ open: false }">
+				<button @click="open = !open" class="btn btn-circle btn-primary shadow-lg hover:scale-110 transition-transform">
+					<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"></path>
+					</svg>
+				</button>
+
+				<!-- Help Tooltip/Popover -->
+				<div x-show="open" 
+					 @click.away="open = false"
+					 x-transition:enter="transition ease-out duration-200"
+					 x-transition:enter-start="opacity-0 translate-y-4"
+					 x-transition:enter-end="opacity-100 translate-y-0"
+					 x-transition:leave="transition ease-in duration-150"
+					 x-transition:leave-start="opacity-100 translate-y-0"
+					 x-transition:leave-end="opacity-0 translate-y-4"
+					 class="absolute bottom-16 right-0 w-80 p-4 bg-base-100 border border-base-300 rounded-2xl shadow-2xl overflow-hidden">
+					<div class="flex items-center gap-2 mb-3 border-b border-base-200 pb-2">
+						<div class="bg-primary/10 p-2 rounded-lg">
+							<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-primary">
+								<path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"></path>
+							</svg>
+						</div>
+						<h3 class="font-bold text-lg">';
+				echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Help')) /* pos 68:37 */;
+				echo '</h3>
+					</div>
+					<div class="text-sm leading-relaxed prose prose-sm max-h-96 overflow-y-auto">
+						';
+				echo $help_text /* pos 71:7 */;
+				echo '
+					</div>
+					<div class="mt-4 pt-3 border-t border-base-200 flex justify-end">
+						<button @click="open = false" class="btn btn-sm btn-ghost">';
+				echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Close')) /* pos 74:66 */;
+				echo '</button>
+					</div>
+				</div>
+			</div>
+';
+			}
+		}
+		echo '
+	<!-- Command Palette -->
+	<div x-data="{ 
+		open: false, 
+		query: \'\', 
+		results: [],
+		selectedIndex: 0,
+		async search() {
+			if (this.query.length < 2) {
+				this.results = [];
+				return;
+			}
+			const res = await fetch(\'/api/search?q=\' + encodeURIComponent(this.query));
+			this.results = await res.json();
+			this.selectedIndex = 0;
+		},
+		navigate() {
+			if (this.results[this.selectedIndex]) {
+				window.location.href = this.results[this.selectedIndex].url;
+			}
+		}
+	}" 
+	@keydown.window.ctrl.k.prevent="open = true"
+	@keydown.window.escape="open = false"
+	class="relative z-[100]"
+	x-cloak>
+		<div x-show="open" 
+			 x-transition:enter="transition ease-out duration-300"
+			 x-transition:enter-start="opacity-0"
+			 x-transition:enter-end="opacity-100"
+			 x-transition:leave="transition ease-in duration-200"
+			 x-transition:leave-start="opacity-100"
+			 x-transition:leave-end="opacity-0"
+			 class="fixed inset-0 bg-base-900/50 backdrop-blur-sm"></div>
+
+		<div x-show="open"
+			 x-transition:enter="transition ease-out duration-300"
+			 x-transition:enter-start="opacity-0 scale-95"
+			 x-transition:enter-end="opacity-100 scale-100"
+			 x-transition:leave="transition ease-in duration-200"
+			 x-transition:leave-start="opacity-100 scale-100"
+			 x-transition:leave-end="opacity-0 scale-95"
+			 class="fixed inset-0 overflow-y-auto p-4 sm:p-6 md:p-20">
+			<div class="mx-auto max-w-2xl transform divide-y divide-base-200 overflow-hidden rounded-xl bg-base-100 shadow-2xl ring-1 ring-base-content/5 transition-all"
+				 @click.away="open = false">
+				<div class="relative">
+					<svg class="pointer-events-none absolute left-4 top-3.5 h-5 w-5 text-base-content/40" viewBox="0 0 20 20" fill="currentColor">
+						<path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"></path>
+					</svg>
+					<input type="text" 
+						   class="h-12 w-full border-0 bg-transparent pl-11 pr-4 text-base-content placeholder:text-base-content/40 focus:ring-0 sm:text-sm outline-none" 
+						   placeholder="Search extensions, trunks, pages... (Ctrl+K)" 
+						   x-model="query"
+						   @input.debounce.300ms="search()"
+						   @keydown.arrow-down.prevent="selectedIndex = (selectedIndex + 1) % results.length"
+						   @keydown.arrow-up.prevent="selectedIndex = (selectedIndex - 1 + results.length) % results.length"
+						   @keydown.enter="navigate()"
+						   x-init="$watch(\'open\', value => value && $nextTick(() => $el.focus()))">
+				</div>
+
+				<ul x-show="results.length > 0" class="max-h-96 overflow-y-auto p-2 text-sm text-base-content">
+					<template x-for="(result, index) in results" :key="index">
+						<li :class="index === selectedIndex ? \'bg-primary text-primary-content\' : \'\'"
+							class="group flex cursor-default select-none items-center rounded-md px-3 py-2"
+							@mouseover="selectedIndex = index"
+							@click="navigate()">
+							<span class="flex-auto truncate" x-text="result.title"></span>
+							<span class="ml-3 flex-none text-xs" :class="index === selectedIndex ? \'text-primary-content/70\' : \'text-base-content/50\'" x-text="result.type"></span>
+						</li>
+					</template>
+				</ul>
+
+				<div x-show="query.length >= 2 && results.length === 0" class="px-6 py-14 text-center sm:px-14">
+					<svg class="mx-auto h-6 w-6 text-base-content/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+					</svg>
+					<p class="mt-4 text-sm text-base-content">No results found for "<span x-text="query"></span>".</p>
+				</div>
+				
+				<div class="flex items-center bg-base-200 px-4 py-2.5 text-xs text-base-content/50">
+					Type <kbd class="mx-1 flex h-5 w-5 items-center justify-center rounded border border-base-content/20 bg-base-100 font-semibold">↓</kbd> <kbd class="mx-1 flex h-5 w-5 items-center justify-center rounded border border-base-content/20 bg-base-100 font-semibold">↑</kbd> to navigate, <kbd class="mx-1 flex h-8 w-12 items-center justify-center rounded border border-base-content/20 bg-base-100 font-semibold">Enter</kbd> to select, and <kbd class="mx-1 flex h-5 w-8 items-center justify-center rounded border border-base-content/20 bg-base-100 font-semibold">ESC</kbd> to close.
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
 </html>
 ';
 	}

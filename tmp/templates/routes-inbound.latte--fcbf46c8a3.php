@@ -33,7 +33,7 @@ final class Template_fcbf46c8a3 extends Latte\Runtime\Template
 		extract($this->params);
 
 		if (!$this->getReferringTemplate() || $this->getReferenceType() === 'extends') {
-			foreach (array_intersect_key(['route' => '46'], $this->params) as $ʟ_v => $ʟ_l) {
+			foreach (array_intersect_key(['route' => '53'], $this->params) as $ʟ_v => $ʟ_l) {
 				trigger_error("Variable \$$ʟ_v overwritten in foreach on line $ʟ_l");
 			}
 		}
@@ -75,16 +75,23 @@ final class Template_fcbf46c8a3 extends Latte\Runtime\Template
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-3xl font-bold">Inbound Routes</h1>
-            <a href="/inbound/create" class="btn btn-primary">Add Inbound Route</a>
+            <div class="flex gap-2">
+                <a href="/inbound/export" class="btn btn-outline">Export CSV</a>
+                <button class="btn btn-outline" onclick="document.getElementById(\'import-file\').click()">Import CSV</button>
+                <form id="import-form" action="/inbound/import" method="POST" enctype="multipart/form-data" class="hidden">
+                    <input type="file" id="import-file" name="file" onchange="document.getElementById(\'import-form\').submit()">
+                </form>
+                <a href="/inbound/create" class="btn btn-primary">Add Inbound Route</a>
+            </div>
         </div>
 
 ';
-		if ($flash) /* pos 28:9 */ {
+		if ($flash) /* pos 35:9 */ {
 			echo '            <div class="alert alert-';
-			echo LR\HtmlHelpers::escapeAttr($flash['type']) /* pos 29:37 */;
+			echo LR\HtmlHelpers::escapeAttr($flash['type']) /* pos 36:37 */;
 			echo ' mb-6">
                 <span>';
-			echo LR\HtmlHelpers::escapeText($flash['message']) /* pos 30:23 */;
+			echo LR\HtmlHelpers::escapeText($flash['message']) /* pos 37:23 */;
 			echo '</span>
             </div>
 ';
@@ -103,18 +110,18 @@ final class Template_fcbf46c8a3 extends Latte\Runtime\Template
                     </thead>
                     <tbody>
 ';
-		foreach ($routes as $route) /* pos 46:25 */ {
+		foreach ($routes as $route) /* pos 53:25 */ {
 			echo '                        <tr>
                             <td>
                                 <div class="font-bold">';
-			echo LR\HtmlHelpers::escapeText($route['pattern']) /* pos 49:56 */;
+			echo LR\HtmlHelpers::escapeText($route['pattern']) /* pos 56:56 */;
 			echo '</div>
                             </td>
                             <td>';
-			echo LR\HtmlHelpers::escapeText($route['priority']) /* pos 51:33 */;
+			echo LR\HtmlHelpers::escapeText($route['priority']) /* pos 58:33 */;
 			echo '</td>
                             <td>';
-			echo LR\HtmlHelpers::escapeText($route['destination']) /* pos 52:33 */;
+			echo LR\HtmlHelpers::escapeText($route['destination']) /* pos 59:33 */;
 			echo '</td>
                             <td>
                                 <button class="btn btn-sm btn-ghost" disabled>Edit</button>
@@ -125,7 +132,7 @@ final class Template_fcbf46c8a3 extends Latte\Runtime\Template
 
 		}
 
-		if (empty($routes)) /* pos 59:25 */ {
+		if (empty($routes)) /* pos 66:25 */ {
 			echo '                        <tr>
                             <td colspan="4" class="text-center">No inbound routes found.</td>
                         </tr>
@@ -138,7 +145,7 @@ final class Template_fcbf46c8a3 extends Latte\Runtime\Template
     </div>
   </div> 
 ';
-		$this->renderBlock('sidebar', ['active' => 'inbound'] + [], 'html') /* pos 70:3 */;
+		$this->renderBlock('sidebar', ['active' => 'inbound'] + [], 'html') /* pos 77:3 */;
 		echo '      <li><a href="/logout" class="text-error">Logout</a></li>
     </ul>
   </div>

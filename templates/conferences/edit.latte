@@ -26,8 +26,9 @@
         <div class="card bg-base-100 shadow-xl max-w-2xl">
             <div class="card-body">
                 <form action="/conferences/create" method="POST">
-                    <input type="hidden" name="{$csrf_token()['nameKey']}" value="{$csrf_token()['name']}">
-                    <input type="hidden" name="{$csrf_token()['valueKey']}" value="{$csrf_token()['value']}">
+                    {var $csrf = csrf_token()}
+                    <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                    <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
                     
                     <div class="form-control w-full">
                         <label class="label">

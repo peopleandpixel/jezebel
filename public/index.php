@@ -83,6 +83,7 @@ DI::getInstance(array_merge([
         $latte->setLoader(new \Latte\Loaders\FileLoader(__DIR__ . '/../templates'));
         
         $latte->addExtension(new \Latte\Essential\TranslatorExtension($translator));
+        $latte->addFilter('translate', [$translator, 'translate']);
         $latte->addFunction('asset', [$vite, 'getAsset']);
         $latte->addFunction('css_assets', [$vite, 'getCssAssets']);
         $latte->addFunction('csrf_token', function () use ($csrf) {

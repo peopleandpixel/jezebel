@@ -33,7 +33,7 @@ final class Template_b515151c54 extends Latte\Runtime\Template
 		extract($this->params);
 
 		if (!$this->getReferringTemplate() || $this->getReferenceType() === 'extends') {
-			foreach (array_intersect_key(['contextName' => '27', 'contextData' => '27', 'key' => '40', 'values' => '40', 'val' => '42, 53'], $this->params) as $ʟ_v => $ʟ_l) {
+			foreach (array_intersect_key(['contextName' => '47', 'contextData' => '47', 'key' => '60', 'values' => '60', 'val' => '62, 73'], $this->params) as $ʟ_v => $ʟ_l) {
 				trigger_error("Variable \$$ʟ_v overwritten in foreach on line $ʟ_l");
 			}
 		}
@@ -61,7 +61,11 @@ final class Template_b515151c54 extends Latte\Runtime\Template
 		extract($ʟ_args);
 		unset($ʟ_args);
 
-		echo '<div class="drawer lg:drawer-open">
+		echo '<script type="module">
+    import mermaid from \'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs\';
+    mermaid.initialize({ startOnLoad: true, theme: \'default\' });
+</script>
+<div class="drawer lg:drawer-open">
   <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
   <div class="drawer-content flex flex-col">
     <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
@@ -78,48 +82,70 @@ final class Template_b515151c54 extends Latte\Runtime\Template
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-8">
             <h1 class="text-3xl font-bold text-base-content">';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Dialplan Visualizer')) /* pos 23:62 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Dialplan Visualizer')) /* pos 27:62 */;
 		echo '</h1>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 mb-8">
+            <div class="card bg-base-100 shadow-xl overflow-hidden">
+                <div class="card-body p-0">
+                    <div class="bg-base-200 p-4 border-b border-base-300 flex justify-between items-center">
+                        <h2 class="card-title text-sm">';
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Visual Flow')) /* pos 34:56 */;
+		echo '</h2>
+                        <button class="btn btn-xs btn-primary" onclick="window.location.reload()">';
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Refresh')) /* pos 35:99 */;
+		echo '</button>
+                    </div>
+                    <div class="p-4 bg-white overflow-auto flex justify-center">
+                        <pre class="mermaid">
+                            ';
+		echo $mermaid /* pos 39:29 */;
+		echo '
+                        </pre>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-6">
 ';
-		foreach ($contexts as $contextName => $contextData) /* pos 27:13 */ {
+		foreach ($contexts as $contextName => $contextData) /* pos 47:13 */ {
 			echo '                <div class="card bg-base-100 shadow-xl border-l-4 border-primary">
                     <div class="card-body">
                         <h2 class="card-title text-primary">[';
-			echo LR\HtmlHelpers::escapeText($contextName) /* pos 30:62 */;
+			echo LR\HtmlHelpers::escapeText($contextName) /* pos 50:62 */;
 			echo ']</h2>
                         <div class="overflow-x-auto mt-4">
                             <table class="table table-sm w-full">
                                 <thead>
                                     <tr>
                                         <th class="w-1/4">';
-			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Extension')) /* pos 35:59 */;
+			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Extension')) /* pos 55:59 */;
 			echo '</th>
                                         <th>';
-			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Priority')) /* pos 36:45 */;
+			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Priority')) /* pos 56:45 */;
 			echo ' / ';
-			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Application')) /* pos 36:62 */;
+			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Application')) /* pos 56:62 */;
 			echo '</th>
                                     </tr>
                                 </thead>
                                 <tbody>
 ';
-			foreach ($contextData as $key => $values) /* pos 40:37 */ {
-				if ($key === 'exten') /* pos 41:41 */ {
-					foreach (is_array($values) ? $values : [$values] as $val) /* pos 42:45 */ {
-						$parts = explode(',', $val, 2) /* pos 43:49 */;
+			foreach ($contextData as $key => $values) /* pos 60:37 */ {
+				if ($key === 'exten') /* pos 61:41 */ {
+					foreach (is_array($values) ? $values : [$values] as $val) /* pos 62:45 */ {
+						$parts = explode(',', $val, 2) /* pos 63:49 */;
 						echo '                                                <tr>
                                                     <td class="font-bold">';
-						echo LR\HtmlHelpers::escapeText($parts[0]) /* pos 45:75 */;
+						echo LR\HtmlHelpers::escapeText($parts[0]) /* pos 65:75 */;
 						echo '</td>
                                                     <td>
                                                         <span class="badge badge-outline badge-sm mr-2">';
-						echo LR\HtmlHelpers::escapeText(explode(',', $parts[1] ?? '1')[0]) /* pos 47:105 */;
+						echo LR\HtmlHelpers::escapeText(explode(',', $parts[1] ?? '1')[0]) /* pos 67:105 */;
 						echo '</span>
                                                         <code class="text-xs text-secondary">';
-						echo LR\HtmlHelpers::escapeText(substr($parts[1] ?? '', strpos($parts[1] ?? '', ',') + 1)) /* pos 48:94 */;
+						echo LR\HtmlHelpers::escapeText(substr($parts[1] ?? '', strpos($parts[1] ?? '', ',') + 1)) /* pos 68:94 */;
 						echo '</code>
                                                     </td>
                                                 </tr>
@@ -127,12 +153,12 @@ final class Template_b515151c54 extends Latte\Runtime\Template
 
 					}
 
-				} elseif ($key === 'include') /* pos 52:41 */ {
-					foreach (is_array($values) ? $values : [$values] as $val) /* pos 53:46 */ {
+				} elseif ($key === 'include') /* pos 72:41 */ {
+					foreach (is_array($values) ? $values : [$values] as $val) /* pos 73:46 */ {
 						echo '                                                <tr>
                                                     <td class="italic text-opacity-50">include</td>
                                                     <td class="text-info">=> ';
-						echo LR\HtmlHelpers::escapeText($val) /* pos 56:78 */;
+						echo LR\HtmlHelpers::escapeText($val) /* pos 76:78 */;
 						echo '</td>
                                                 </tr>
 ';
@@ -155,11 +181,11 @@ final class Template_b515151c54 extends Latte\Runtime\Template
 
 		echo '            
 ';
-		if (empty($contexts)) /* pos 68:13 */ {
+		if (empty($contexts)) /* pos 88:13 */ {
 			echo '                <div class="alert alert-warning">
                     <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                     <span>';
-			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('No dialplan contexts found or extensions.conf is empty.')) /* pos 71:27 */;
+			echo LR\HtmlHelpers::escapeText(($this->filters->translate)('No dialplan contexts found or extensions.conf is empty.')) /* pos 91:27 */;
 			echo '</span>
                 </div>
 ';
@@ -168,7 +194,7 @@ final class Template_b515151c54 extends Latte\Runtime\Template
     </div>
   </div> 
 ';
-		$this->renderBlock('sidebar', ['active' => 'dialplan'] + [], 'html') /* pos 77:3 */;
+		$this->renderBlock('sidebar', ['active' => 'dialplan'] + [], 'html') /* pos 97:3 */;
 		echo '</div>
 ';
 	}

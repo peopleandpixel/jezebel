@@ -197,12 +197,32 @@ final class Template_3d63245f1d extends Latte\Runtime\Template
                             this.channels = data;
                             this.loading = false;
                         });
+                },
+                hangup(channel) {
+                    if (confirm(\'Are you sure you want to hangup this channel?\')) {
+                        fetch(\'/api/monitoring/hangup?channel=\' + encodeURIComponent(channel), { method: \'POST\' })
+                            .then(() => this.fetchChannels());
+                    }
+                },
+                transfer(channel) {
+                    let exten = prompt(\'Enter extension to transfer to:\');
+                    if (exten) {
+                        fetch(\'/api/monitoring/transfer?channel=\' + encodeURIComponent(channel) + \'&exten=\' + exten, { method: \'POST\' })
+                            .then(() => this.fetchChannels());
+                    }
+                },
+                spy(channel) {
+                    let exten = prompt(\'Enter YOUR extension to receive the spy call:\');
+                    if (exten) {
+                        fetch(\'/api/monitoring/spy?channel=\' + encodeURIComponent(channel) + \'&extension=\' + exten, { method: \'POST\' })
+                            .then(() => alert(\'Spy call originated to \' + exten));
+                    }
                 }
             }" x-init="fetchChannels(); setInterval(() => fetchChannels(), 5000)">
               <div class="card-body">
                 <h2 class="card-title flex justify-between">
                     ';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Active Channels')) /* pos 112:21 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Active Channels')) /* pos 132:21 */;
 		echo '
                     <span class="badge badge-primary" x-text="channels.length">0</span>
                 </h2>
@@ -211,16 +231,19 @@ final class Template_3d63245f1d extends Latte\Runtime\Template
                         <thead>
                             <tr>
                                 <th>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Channel')) /* pos 119:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Channel')) /* pos 139:37 */;
 		echo '</th>
                                 <th>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Caller ID')) /* pos 120:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Caller ID')) /* pos 140:37 */;
 		echo '</th>
                                 <th>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('State')) /* pos 121:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('State')) /* pos 141:37 */;
 		echo '</th>
                                 <th>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Duration')) /* pos 122:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Duration')) /* pos 142:37 */;
+		echo '</th>
+                                <th>';
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Actions')) /* pos 143:37 */;
 		echo '</th>
                             </tr>
                         </thead>
@@ -231,11 +254,22 @@ final class Template_3d63245f1d extends Latte\Runtime\Template
                                     <td x-text="channel.callerid"></td>
                                     <td><span class="badge badge-success badge-xs" x-text="channel.state"></span></td>
                                     <td x-text="channel.duration"></td>
+                                    <td class="flex gap-1">
+                                        <button @click="spy(channel.channel)" class="btn btn-ghost btn-xs text-info" title="Spy">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                        </button>
+                                        <button @click="transfer(channel.channel)" class="btn btn-ghost btn-xs text-warning" title="Transfer">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                                        </button>
+                                        <button @click="hangup(channel.channel)" class="btn btn-ghost btn-xs text-error" title="Hangup">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                        </button>
+                                    </td>
                                 </tr>
                             </template>
                             <tr x-show="channels.length === 0 && !loading">
                                 <td colspan="4" class="text-center italic opacity-50">';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('No active channels')) /* pos 135:87 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('No active channels')) /* pos 167:87 */;
 		echo '</td>
                             </tr>
                             <tr x-show="loading">
@@ -250,39 +284,39 @@ final class Template_3d63245f1d extends Latte\Runtime\Template
             <div class="card bg-base-100 shadow-xl">
               <div class="card-body">
                 <h2 class="card-title">';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Asterisk Status')) /* pos 148:40 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Asterisk Status')) /* pos 180:40 */;
 		echo '</h2>
                 <div class="overflow-x-auto">
                     <table class="table w-full">
                         <tbody>
                             <tr>
                                 <td>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('AMI Status')) /* pos 153:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('AMI Status')) /* pos 185:37 */;
 		echo '</td>
                                 <td><span class="badge ';
-		if (str_contains($ami_status, 'Connected')) /* pos 154:56 */ {
+		if (str_contains($ami_status, 'Connected')) /* pos 186:56 */ {
 			echo 'badge-success';
-		} else /* pos 154:112 */ {
+		} else /* pos 186:112 */ {
 			echo 'badge-error';
 		}
 		echo '">';
-		echo LR\HtmlHelpers::escapeText($ami_status) /* pos 154:136 */;
+		echo LR\HtmlHelpers::escapeText($ami_status) /* pos 186:136 */;
 		echo '</span></td>
                             </tr>
                             <tr>
                                 <td>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Asterisk Uptime')) /* pos 157:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Asterisk Uptime')) /* pos 189:37 */;
 		echo '</td>
                                 <td>';
-		echo LR\HtmlHelpers::escapeText($asterisk_uptime) /* pos 158:37 */;
+		echo LR\HtmlHelpers::escapeText($asterisk_uptime) /* pos 190:37 */;
 		echo '</td>
                             </tr>
                             <tr>
                                 <td>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Asterisk Version')) /* pos 161:37 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Asterisk Version')) /* pos 193:37 */;
 		echo '</td>
                                 <td>';
-		echo LR\HtmlHelpers::escapeText($asterisk_version) /* pos 162:37 */;
+		echo LR\HtmlHelpers::escapeText($asterisk_version) /* pos 194:37 */;
 		echo '</td>
                             </tr>
                         </tbody>
@@ -294,17 +328,17 @@ final class Template_3d63245f1d extends Latte\Runtime\Template
             <div class="card bg-base-100 shadow-xl">
               <div class="card-body">
                 <h2 class="card-title">';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Welcome back, %s!', $user['username'])) /* pos 172:40 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Welcome back, %s!', $user['username'])) /* pos 204:40 */;
 		echo '</h2>
                 <p>';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('This is your Asterisk administration dashboard. From here you can manage extensions, trunks, and call routing.')) /* pos 173:20 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('This is your Asterisk administration dashboard. From here you can manage extensions, trunks, and call routing.')) /* pos 205:20 */;
 		echo '</p>
                 <div class="card-actions justify-end mt-4">
                   <a href="/extensions" class="btn btn-primary">';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Manage Extensions')) /* pos 175:65 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('Manage Extensions')) /* pos 207:65 */;
 		echo '</a>
                   <a href="/config" class="btn btn-ghost">';
-		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('System Settings')) /* pos 176:59 */;
+		echo LR\HtmlHelpers::escapeText(($this->filters->translate)('System Settings')) /* pos 208:59 */;
 		echo '</a>
                 </div>
               </div>
@@ -313,7 +347,7 @@ final class Template_3d63245f1d extends Latte\Runtime\Template
     </div>
   </div> 
 ';
-		$this->renderBlock('sidebar', ['active' => 'dashboard'] + [], 'html') /* pos 183:3 */;
+		$this->renderBlock('sidebar', ['active' => 'dashboard'] + [], 'html') /* pos 215:3 */;
 		echo '</div>
 ';
 	}

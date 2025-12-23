@@ -33,7 +33,7 @@ final class Template_b3a4a889e8 extends Latte\Runtime\Template
 		extract($this->params);
 
 		if (!$this->getReferringTemplate() || $this->getReferenceType() === 'extends') {
-			foreach (array_intersect_key(['ext' => '40'], $this->params) as $ʟ_v => $ʟ_l) {
+			foreach (array_intersect_key(['ext' => '47'], $this->params) as $ʟ_v => $ʟ_l) {
 				trigger_error("Variable \$$ʟ_v overwritten in foreach on line $ʟ_l");
 			}
 		}
@@ -75,7 +75,14 @@ final class Template_b3a4a889e8 extends Latte\Runtime\Template
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-3xl font-bold">Extension Management</h1>
-            <a href="/extensions/create" class="btn btn-primary">Add Extension</a>
+            <div class="flex gap-2">
+                <a href="/extensions/export" class="btn btn-outline">Export CSV</a>
+                <button class="btn btn-outline" onclick="document.getElementById(\'import-file\').click()">Import CSV</button>
+                <form id="import-form" action="/extensions/import" method="POST" enctype="multipart/form-data" class="hidden">
+                    <input type="file" id="import-file" name="file" onchange="document.getElementById(\'import-form\').submit()">
+                </form>
+                <a href="/extensions/create" class="btn btn-primary">Add Extension</a>
+            </div>
         </div>
 
         <div class="card bg-base-100 shadow-xl">
@@ -91,25 +98,25 @@ final class Template_b3a4a889e8 extends Latte\Runtime\Template
                     </thead>
                     <tbody>
 ';
-		foreach ($extensions as $ext) /* pos 40:25 */ {
+		foreach ($extensions as $ext) /* pos 47:25 */ {
 			echo '                        <tr>
                             <td>
                                 <div class="font-bold">';
-			echo LR\HtmlHelpers::escapeText($ext['number']) /* pos 43:56 */;
+			echo LR\HtmlHelpers::escapeText($ext['number']) /* pos 50:56 */;
 			echo '</div>
                             </td>
                             <td>';
-			echo LR\HtmlHelpers::escapeText($ext['context']) /* pos 45:33 */;
+			echo LR\HtmlHelpers::escapeText($ext['context']) /* pos 52:33 */;
 			echo '</td>
                             <td>';
-			echo LR\HtmlHelpers::escapeText($ext['allow']) /* pos 46:33 */;
+			echo LR\HtmlHelpers::escapeText($ext['allow']) /* pos 53:33 */;
 			echo '</td>
                             <td>
                                 <a href="/extensions/edit/';
-			echo LR\HtmlHelpers::escapeAttr($ext['number']) /* pos 48:59 */;
+			echo LR\HtmlHelpers::escapeAttr($ext['number']) /* pos 55:59 */;
 			echo '" class="btn btn-sm btn-ghost">Edit</a>
                                 <a href="/extensions/delete/';
-			echo LR\HtmlHelpers::escapeAttr($ext['number']) /* pos 49:61 */;
+			echo LR\HtmlHelpers::escapeAttr($ext['number']) /* pos 56:61 */;
 			echo '" class="btn btn-sm btn-error btn-outline" onclick="return confirm(\'Are you sure?\')">Delete</a>
                             </td>
                         </tr>
@@ -117,7 +124,7 @@ final class Template_b3a4a889e8 extends Latte\Runtime\Template
 
 		}
 
-		if (empty($extensions)) /* pos 53:25 */ {
+		if (empty($extensions)) /* pos 60:25 */ {
 			echo '                        <tr>
                             <td colspan="4" class="text-center">No extensions found.</td>
                         </tr>
@@ -130,7 +137,7 @@ final class Template_b3a4a889e8 extends Latte\Runtime\Template
     </div>
   </div> 
 ';
-		$this->renderBlock('sidebar', ['active' => 'extensions'] + [], 'html') /* pos 64:3 */;
+		$this->renderBlock('sidebar', ['active' => 'extensions'] + [], 'html') /* pos 71:3 */;
 		echo '</div>
 ';
 	}
