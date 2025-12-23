@@ -57,30 +57,31 @@ return function (App $app) {
     })->add($container->get(AuthMiddleware::class)->withRole('user'));
 
     $app->get('/dashboard', [DashboardController::class, 'index'])
+        ->setName('dashboard')
         ->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/recordings', function (RouteCollectorProxy $group) {
-        $group->get('', [RecordingController::class, 'index']);
+        $group->get('', [RecordingController::class, 'index'])->setName('recordings');
         $group->get('/download/{filename}', [RecordingController::class, 'download']);
         $group->get('/stream/{filename}', [RecordingController::class, 'stream']);
     })->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/fax', function (RouteCollectorProxy $group) {
-        $group->get('', [FaxController::class, 'index']);
+        $group->get('', [FaxController::class, 'index'])->setName('fax');
         $group->post('', [FaxController::class, 'store']);
     })->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/webhooks', function (RouteCollectorProxy $group) {
-        $group->get('', [WebhookController::class, 'index']);
+        $group->get('', [WebhookController::class, 'index'])->setName('webhooks');
         $group->post('', [WebhookController::class, 'store']);
         $group->post('/delete/{id}', [WebhookController::class, 'delete']);
     })->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/extensions', function (RouteCollectorProxy $group) {
-        $group->get('', [ExtensionController::class, 'index']);
-        $group->get('/create', [ExtensionController::class, 'create']);
+        $group->get('', [ExtensionController::class, 'index'])->setName('extensions');
+        $group->get('/create', [ExtensionController::class, 'create'])->setName('extensions.create');
         $group->post('/create', [ExtensionController::class, 'store']);
-        $group->get('/edit/{number}', [ExtensionController::class, 'edit']);
+        $group->get('/edit/{number}', [ExtensionController::class, 'edit'])->setName('extensions.edit');
         $group->post('/edit/{number}', [ExtensionController::class, 'update']);
         $group->get('/delete/{number}', [ExtensionController::class, 'delete']);
         $group->get('/export', [ExtensionController::class, 'export']);
@@ -88,10 +89,10 @@ return function (App $app) {
     })->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/trunks', function (RouteCollectorProxy $group) {
-        $group->get('', [TrunkController::class, 'index']);
-        $group->get('/create', [TrunkController::class, 'create']);
+        $group->get('', [TrunkController::class, 'index'])->setName('trunks');
+        $group->get('/create', [TrunkController::class, 'create'])->setName('trunks.create');
         $group->post('/create', [TrunkController::class, 'store']);
-        $group->get('/edit/{name}', [TrunkController::class, 'edit']);
+        $group->get('/edit/{name}', [TrunkController::class, 'edit'])->setName('trunks.edit');
         $group->post('/edit/{name}', [TrunkController::class, 'update']);
         $group->get('/delete/{name}', [TrunkController::class, 'delete']);
     })->add($container->get(AuthMiddleware::class)->withRole('admin'));

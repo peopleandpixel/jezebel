@@ -40,6 +40,7 @@ use Jezebel\Infrastructure\I18n\Translator;
 use Jezebel\Infrastructure\Logging\Logging;
 use Jezebel\Infrastructure\Middleware\AuthMiddleware;
 use Jezebel\Infrastructure\Module\ModuleLoader;
+use Jezebel\Infrastructure\Middleware\HelpMiddleware;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
 use Jezebel\Infrastructure\Renderer\ViteAssetLoader;
 use Latte\Engine;
@@ -124,7 +125,29 @@ DI::getInstance(array_merge([
         );
     },
     Translator::class => function (ContainerInterface $c) {
-        return new Translator(__DIR__ . '/../config/lang', 'en');
+        $locale = 'en';
+        
+        // 1. Check session
+        if (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['lang'])) {
+            $locale = $_SESSION['lang'];
+        } 
+        // 2. Check cookie
+        elseif (isset($_COOKIE['lang'])) {
+            $locale = $_COOKIE['lang'];
+        }
+        // 3. Check browser language
+        elseif (isset($_SERVER['HTTP_ACCEPT_LANGUAGE'])) {
+            $browserLang = substr($_SERVER['HTTP_ACCEPT_LANGUAGE'], 0, 2);
+            $supported = ['de', 'en', 'fr', 'es', 'pt', 'pl', 'nl'];
+            if (in_array($browserLang, $supported)) {
+                $locale = $browserLang;
+            }
+        }
+
+        return new Translator(__DIR__ . '/../config/lang', $locale);
+    },
+    HelpMiddleware::class => function (ContainerInterface $c) {
+        return new HelpMiddleware();
     },
     'pdo.local' => function (ContainerInterface $c) {
         $config = $c->get(Config::class);
@@ -342,8 +365,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$app->addBodyParsingMiddleware();
+$app->add($container->get(HelpMiddleware::class));
 $app->addRoutingMiddleware();
+$app->addBodyParsingMiddleware();
 $app->add($container->get(Guard::class));
 $errorMiddleware = $app->addErrorMiddleware($settings['app']['debug'] ?? false, true, true);
 $errorMiddleware->setDefaultErrorHandler(function ($request, $exception, $displayErrorDetails, $logErrors, $logErrorDetails) use ($app) {

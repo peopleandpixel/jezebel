@@ -2,9 +2,7 @@
 
 namespace Jezebel\Infrastructure\I18n;
 
-use Nette\Localization\Translator as NetteTranslator;
-
-class Translator implements NetteTranslator
+class Translator
 {
     private array $translations = [];
     private string $locale = 'en';
