@@ -21,6 +21,7 @@ return [
             'username' => 'admin',
             'secret' => 'admin',
             'timeout' => 10,
+            'ws_port' => 8081,
         ],
         'cdr_db' => [
             'driver' => 'mysql',
@@ -37,5 +38,20 @@ return [
             'app_name' => 'jezebel',
         ],
         'config_path' => '/etc/asterisk/',
+    ],
+    'geoip' => [
+        'database_path' => __DIR__ . '/../db/geoip/GeoLite2-City.mmdb',
+        'license_key' => '', // MaxMind License Key
+        'update_url' => 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&suffix=tar.gz&license_key=',
+    ],
+    'cache' => [
+        'driver' => 'file', // 'file' or 'redis'
+        'path' => __DIR__ . '/../tmp/cache',
+        'redis' => [
+            'host' => '127.0.0.1',
+            'port' => 6379,
+            'password' => null,
+            'database' => 0,
+        ],
     ],
 ];

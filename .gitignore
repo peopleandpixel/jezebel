@@ -13,3 +13,4 @@ public/assets/
 
 # Env
 .env
+/vendor/

@@ -33,6 +33,9 @@
                         </label>
                         <input type="text" name="name" placeholder="e.g. myprovider" class="input input-bordered w-full" 
                                value="{$trunk['name'] ?? ''}" {if !$isNew}readonly{/if} required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'A unique name for this trunk to identify it in the system.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -41,6 +44,9 @@
                         </label>
                         <input type="text" name="host" placeholder="sip.provider.com" class="input input-bordered w-full" 
                                value="{$trunk['host'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The IP address or hostname of your VoIP provider.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -49,6 +55,9 @@
                         </label>
                         <input type="text" name="username" placeholder="Username" class="input input-bordered w-full" 
                                value="{$trunk['username'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The username provided by your VoIP provider for authentication.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -57,6 +66,9 @@
                         </label>
                         <input type="password" name="password" placeholder="Password" class="input input-bordered w-full" 
                                value="{$trunk['password'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The password/secret provided by your VoIP provider for authentication.'}</span>
+                        </label>
                     </div>
 
                     <div class="card-actions justify-end mt-8">

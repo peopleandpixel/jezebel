@@ -1,0 +1,136 @@
+{layout '../layout.latte'}
+{import '../_sidebar.latte'}
+
+{block title}Security Audit Log{/block}
+
+{block content}
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content flex flex-col items-center justify-center">
+    <div class="navbar bg-base-100 shadow-sm lg:hidden border-b border-base-300">
+      <div class="flex-none">
+        <label for="my-drawer-2" class="btn btn-square btn-ghost drawer-button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </label>
+      </div>
+      <div class="flex-1">
+        <a class="btn btn-ghost text-xl font-bold text-primary">Jezebel</a>
+      </div>
+    </div>
+    
+    <div class="p-8 w-full h-full bg-grid overflow-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold">Security Audit Log</h1>
+            <div class="badge badge-outline">Total Records: {$total}</div>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body p-0">
+                <div class="overflow-x-auto">
+                    <table class="table table-zebra w-full">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Entity</th>
+                                <th>IP Address</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {foreach $logs as $log}
+                                <tr>
+                                    <td class="whitespace-nowrap text-xs font-mono">{$log['created_at']}</td>
+                                    <td>
+                                        <div class="flex items-center gap-2">
+                                            <div class="avatar placeholder">
+                                                <div class="bg-neutral text-neutral-content rounded-full w-6">
+                                                    <span class="text-xs">{substr($log['username'] ?? '?', 0, 1)}</span>
+                                                </div>
+                                            </div>
+                                            <span class="text-sm font-medium">{$log['username'] ?: 'System'}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-sm 
+                                            {if str_contains($log['action'], 'delete')}badge-error
+                                            {elseif str_contains($log['action'], 'create') || str_contains($log['action'], 'enable')}badge-success
+                                            {elseif str_contains($log['action'], 'failure')}badge-warning
+                                            {else}badge-info{/if}">
+                                            {$log['action']}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {if $log['entity_type']}
+                                            <span class="text-xs opacity-70">{$log['entity_type']}:</span> 
+                                            <span class="font-mono text-xs">{$log['entity_id']}</span>
+                                        {else}
+                                            -
+                                        {/if}
+                                    </td>
+                                    <td class="text-xs font-mono">{$log['ip_address'] ?: 'N/A'}</td>
+                                    <td>
+                                        {if $log['old_data'] || $log['new_data']}
+                                            <button class="btn btn-ghost btn-xs" onclick="showAuditDetails({$log['id']}, {json_encode($log['old_data'])}, {json_encode($log['new_data'])})">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                            </button>
+                                        {/if}
+                                    </td>
+                                </tr>
+                            {/foreach}
+                            {if empty($logs)}
+                                <tr>
+                                    <td colspan="6" class="text-center italic opacity-50 py-10">No audit logs found.</td>
+                                </tr>
+                            {/if}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {if $pages > 1}
+            <div class="flex justify-center mt-8">
+                <div class="join">
+                    {for $i = 1; $i <= $pages; $i++}
+                        <a href="?page={$i}" class="join-item btn {if $page === $i}btn-active{/if}">{$i}</a>
+                    {/for}
+                </div>
+            </div>
+        {/if}
+    </div>
+  </div> 
+  {include sidebar active: 'maintenance'}
+</div>
+
+<!-- Details Modal -->
+<dialog id="details_modal" class="modal">
+  <div class="modal-box max-w-4xl">
+    <h3 class="font-bold text-lg mb-4">Audit Record Details</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <h4 class="font-bold text-sm mb-2 opacity-70 uppercase">Old Data</h4>
+            <pre id="old_data_view" class="bg-base-200 p-4 rounded-lg text-xs overflow-auto max-h-96"></pre>
+        </div>
+        <div>
+            <h4 class="font-bold text-sm mb-2 opacity-70 uppercase">New Data</h4>
+            <pre id="new_data_view" class="bg-base-200 p-4 rounded-lg text-xs overflow-auto max-h-96"></pre>
+        </div>
+    </div>
+    <div class="modal-action">
+      <form method="dialog">
+        <button class="btn">Close</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<script>
+function showAuditDetails(id, oldData, newData) {
+    document.getElementById('old_data_view').textContent = oldData ? JSON.stringify(JSON.parse(oldData), null, 2) : 'None';
+    document.getElementById('new_data_view').textContent = newData ? JSON.stringify(JSON.parse(newData), null, 2) : 'None';
+    document.getElementById('details_modal').showModal();
+}
+</script>
+{/block}

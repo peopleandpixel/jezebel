@@ -34,6 +34,9 @@
                         </label>
                         <input type="text" name="number" placeholder="e.g. 6001" class="input input-bordered w-full" 
                                value="{$extension['number'] ?? ''}" {if !$isNew}readonly{/if} required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The unique internal number for this SIP endpoint.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -42,6 +45,20 @@
                         </label>
                         <input type="password" name="password" placeholder="Enter password" class="input input-bordered w-full" 
                                value="{$extension['password'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'Authentication password used by the phone to register.'}</span>
+                        </label>
+                    </div>
+
+                    <div class="form-control w-full mt-4">
+                        <label class="label">
+                            <span class="label-text">Name</span>
+                        </label>
+                        <input type="text" name="name" placeholder="e.g. John Doe" class="input input-bordered w-full" 
+                               value="{$extension['name'] ?? ''}" />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'Display name associated with this extension.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -49,7 +66,44 @@
                             <span class="label-text">Context</span>
                         </label>
                         <input type="text" name="context" placeholder="e.g. from-internal" class="input input-bordered w-full" 
-                               value="{$extension['context'] ?? 'from-internal'}" required />
+                               value="{$extension['context'] ?? 'dg'}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The dialplan context that controls what this extension can do.'}</span>
+                        </label>
+                    </div>
+
+                    <div x-data="{ open: false }" class="mt-6 border rounded-lg p-4 bg-base-200/50">
+                        <button type="button" @click="open = !open" class="flex items-center justify-between w-full font-semibold">
+                            <span>Advanced Settings</span>
+                            <svg :class="open ? 'rotate-180' : ''" class="w-5 h-5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div x-show="open" x-cloak class="mt-4 space-y-4">
+                            <div class="form-control">
+                                <label class="label"><span class="label-text text-xs">Allow Codecs</span></label>
+                                <input type="text" name="advanced[allow]" value="{$extension['advanced']['allow'] ?? 'ulaw,alaw,gsm'}" class="input input-sm input-bordered" />
+                            </div>
+                            <div class="form-control">
+                                <label class="label"><span class="label-text text-xs">Disallow Codecs</span></label>
+                                <input type="text" name="advanced[disallow]" value="{$extension['advanced']['disallow'] ?? 'all'}" class="input input-sm input-bordered" />
+                            </div>
+                            <div class="form-control">
+                                <label class="label"><span class="label-text text-xs">Direct Media</span></label>
+                                <select name="advanced[direct_media]" class="select select-sm select-bordered">
+                                    <option value="yes" {if ($extension['advanced']['direct_media'] ?? '') === 'yes'}selected{/if}>Yes</option>
+                                    <option value="no" {if ($extension['advanced']['direct_media'] ?? 'no') === 'no'}selected{/if}>No</option>
+                                </select>
+                            </div>
+                            <div class="form-control">
+                                <label class="label"><span class="label-text text-xs">Caller ID</span></label>
+                                <input type="text" name="advanced[callerid]" value="{$extension['advanced']['callerid'] ?? ''}" placeholder='"John Doe" <6001>' class="input input-sm input-bordered" />
+                            </div>
+                            <div class="form-control">
+                                <label class="label"><span class="label-text text-xs">Mailbox</span></label>
+                                <input type="text" name="advanced[mailbox]" value="{$extension['advanced']['mailbox'] ?? ''}" placeholder="6001@default" class="input input-sm input-bordered" />
+                            </div>
+                        </div>
                     </div>
 
                     <div class="card-actions justify-end mt-8">

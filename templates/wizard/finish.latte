@@ -1,0 +1,67 @@
+{layout '../layout.latte'}
+
+{block title}Wizard - Summary{/block}
+
+{block content}
+<div class="flex items-center justify-center min-h-screen bg-grid p-4">
+    <div class="card w-full max-w-2xl bg-base-100 shadow-2xl">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="card-title text-2xl font-bold">Step 4: Summary</h2>
+                <ul class="steps steps-horizontal">
+                    <li class="step step-primary">Trunk</li>
+                    <li class="step step-primary">Extensions</li>
+                    <li class="step step-primary">Voicemail</li>
+                    <li class="step step-primary">Finish</li>
+                </ul>
+            </div>
+            
+            <p class="mb-6">Review your settings before applying them to the system.</p>
+            
+            <div class="space-y-6 mb-8">
+                <div class="collapse collapse-arrow bg-base-200">
+                    <input type="checkbox" checked /> 
+                    <div class="collapse-title text-xl font-medium">Trunk: {$data['trunk']['name'] ?? 'N/A'}</div>
+                    <div class="collapse-content"> 
+                        <p><b>Host:</b> {$data['trunk']['host'] ?? 'N/A'}</p>
+                        <p><b>Username:</b> {$data['trunk']['username'] ?? 'N/A'}</p>
+                    </div>
+                </div>
+
+                <div class="collapse collapse-arrow bg-base-200">
+                    <input type="checkbox" checked /> 
+                    <div class="collapse-title text-xl font-medium">Extensions: {isset($data['extensions']) ? count($data['extensions']) : 0}</div>
+                    <div class="collapse-content"> 
+                        <ul class="list-disc pl-5">
+                            {ifset $data['extensions']}
+                                {foreach $data['extensions'] as $ext}
+                                    <li>Extension {$ext['number']} (Password: {$ext['password']})</li>
+                                {/foreach}
+                            {/ifset}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="collapse collapse-arrow bg-base-200">
+                    <input type="checkbox" checked /> 
+                    <div class="collapse-title text-xl font-medium">Voicemail: {$data['voicemail']['mailbox'] ?? 'N/A'}</div>
+                    <div class="collapse-content"> 
+                        <p><b>User:</b> {$data['voicemail']['name'] ?? 'N/A'}</p>
+                        <p><b>Email:</b> {$data['voicemail']['email'] ?? 'N/A'}</p>
+                    </div>
+                </div>
+            </div>
+
+            <form action="/wizard/process" method="POST">
+                {var $csrf = csrf_token()}
+                <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
+                <div class="card-actions justify-between mt-6">
+                    <a href="/wizard/step3" class="btn btn-ghost">Back</a>
+                    <button type="submit" class="btn btn-success">Apply Configuration & Finish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{/block}

@@ -2,8 +2,8 @@
 
 namespace Jezebel\App\Controllers;
 
-use Jezebel\Core\CDR\CDRImporter;
 use Jezebel\Core\CDR\CDRService;
+use Jezebel\Core\Queue\QueueService;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -12,19 +12,18 @@ class CDRController
 {
     public function __construct(
         private CDRService $cdrService,
-        private CDRImporter $cdrImporter,
+        private QueueService $queueService,
         private TemplateRenderer $renderer
     ) {
     }
 
     public function index(Request $request, Response $response): Response
     {
-        // Import new CDRs before displaying
+        // Import new CDRs in background
         try {
-            $this->cdrImporter->import();
+            $this->queueService->addTask('cdr_import');
         } catch (\Exception $e) {
-            // Log error but continue to show existing records
-            error_log("Failed to import CDRs: " . $e->getMessage());
+            error_log("Failed to queue CDR import: " . $e->getMessage());
         }
 
         $params = $request->getQueryParams();

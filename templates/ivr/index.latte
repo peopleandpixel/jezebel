@@ -22,7 +22,8 @@
         <div class="flex justify-between items-center mb-8">
             <div>
                 <h1 class="text-3xl font-black text-base-content">IVR Menus</h1>
-                <p class="text-base-content/60">Manage Interactive Voice Response menus</p>
+                <p class="text-base-content/60" x-show="!showHelp">Manage Interactive Voice Response menus</p>
+                <p class="text-base-content/60 mt-1" x-show="showHelp">{_ 'IVR (Interactive Voice Response) allows you to create automated menus where callers can press numbers to reach different destinations.'}</p>
             </div>
             <a href="/ivrs/create" class="btn btn-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">

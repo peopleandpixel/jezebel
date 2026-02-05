@@ -12,8 +12,8 @@ use Slim\Psr7\Response;
 class AuthMiddleware implements MiddlewareInterface
 {
     public function __construct(
-        private AuthService $authService,
-        private ?string $requiredRole = null
+        protected AuthService $authService,
+        protected ?string $requiredRole = null
     ) {
     }
 

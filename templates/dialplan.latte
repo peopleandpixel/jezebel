@@ -4,9 +4,23 @@
 {block title}{_ 'Dialplan Visualizer'}{/block}
 
 {block content}
+<style>
+    .mermaid svg {
+        max-width: none !important;
+        height: auto !important;
+    }
+</style>
 <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
-    mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    mermaid.initialize({ 
+        startOnLoad: true, 
+        theme: 'default',
+        flowchart: {
+            useMaxWidth: false,
+            htmlLabels: true,
+            curve: 'basis'
+        }
+    });
 </script>
 <div class="drawer lg:drawer-open">
   <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
@@ -24,20 +38,93 @@
     
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-8">
-            <h1 class="text-3xl font-bold text-base-content">{_ 'Dialplan Visualizer'}</h1>
+            <h1 class="text-3xl font-bold text-base-content">{_ 'Dialplan Builder'}</h1>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 mb-8">
-            <div class="card bg-base-100 shadow-xl overflow-hidden">
-                <div class="card-body p-0">
-                    <div class="bg-base-200 p-4 border-b border-base-300 flex justify-between items-center">
-                        <h2 class="card-title text-sm">{_ 'Visual Flow'}</h2>
-                        <button class="btn btn-xs btn-primary" onclick="window.location.reload()">{_ 'Refresh'}</button>
+        {if isset($flash)}
+            <div class="alert alert-{$flash['type'] === 'error' ? 'error' : 'success'} mb-6 shadow-lg">
+                <span>{$flash['message']}</span>
+            </div>
+        {/if}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="lg:col-span-1">
+                <div class="card bg-base-100 shadow-xl border-t-4 border-secondary">
+                    <div class="card-body">
+                        <h2 class="card-title text-secondary mb-4">{_ 'Quick Add Entry'}</h2>
+                        <form action="/dialplan/store" method="POST">
+                            {var $csrf = csrf_token()}
+                            <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                            <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
+
+                            <div class="form-control w-full">
+                                <label class="label"><span class="label-text">{_ 'Context'}</span></label>
+                                <input type="text" name="context" placeholder="from-internal" class="input input-bordered w-full" list="contexts-list" required />
+                                <datalist id="contexts-list">
+                                    {foreach $contexts as $name => $data}
+                                        <option value="{$name}">
+                                    {/foreach}
+                                </datalist>
+                            </div>
+
+                            <div class="form-control w-full mt-2">
+                                <label class="label"><span class="label-text">{_ 'Extension'}</span></label>
+                                <input type="text" name="extension" placeholder="100 or _X." class="input input-bordered w-full" required />
+                            </div>
+
+                            <div class="form-control w-full mt-2">
+                                <label class="label"><span class="label-text">{_ 'Priority'}</span></label>
+                                <input type="text" name="priority" value="1" placeholder="1, n, s, etc." class="input input-bordered w-full" required />
+                            </div>
+
+                            <div class="form-control w-full mt-2">
+                                <label class="label"><span class="label-text">{_ 'Application'}</span></label>
+                                <select name="application" class="select select-bordered w-full" required>
+                                    <option value="" disabled selected>{_ 'Select Application'}</option>
+                                    <optgroup label="Common">
+                                        <option value="Dial">Dial</option>
+                                        <option value="Playback">Playback</option>
+                                        <option value="Background">Background</option>
+                                        <option value="Goto">Goto</option>
+                                        <option value="Hangup">Hangup</option>
+                                        <option value="NoOp">NoOp</option>
+                                        <option value="Answer">Answer</option>
+                                        <option value="Wait">Wait</option>
+                                    </optgroup>
+                                    <optgroup label="Advanced">
+                                        <option value="Set">Set (Variable)</option>
+                                        <option value="Queue">Queue</option>
+                                        <option value="ConfBridge">ConfBridge</option>
+                                        <option value="VoiceMail">VoiceMail</option>
+                                        <option value="Stasis">Stasis (ARI)</option>
+                                        <option value="AGI">AGI</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <div class="form-control w-full mt-2">
+                                <label class="label"><span class="label-text">{_ 'Arguments'}</span></label>
+                                <input type="text" name="arguments" placeholder="PJSIP/100,20 or hello-world" class="input input-bordered w-full" />
+                            </div>
+
+                            <div class="card-actions justify-end mt-6">
+                                <button type="submit" class="btn btn-secondary w-full">{_ 'Add to Dialplan'}</button>
+                            </div>
+                        </form>
                     </div>
-                    <div class="p-4 bg-white overflow-auto flex justify-center">
-                        <pre class="mermaid">
-                            {$mermaid|noescape}
-                        </pre>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="card bg-base-100 shadow-xl overflow-hidden h-full">
+                    <div class="card-body p-0">
+                        <div class="bg-base-200 p-4 border-b border-base-300 flex justify-between items-center">
+                            <h2 class="card-title text-sm">{_ 'Visual Flow'}</h2>
+                            <button class="btn btn-xs btn-primary" onclick="window.location.reload()">{_ 'Refresh'}</button>
+                        </div>
+                        <div class="p-4 bg-white overflow-auto min-h-[400px]">
+                            <pre class="mermaid">{$mermaid|noescape}</pre>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -47,13 +134,16 @@
             {foreach $contexts as $contextName => $contextData}
                 <div class="card bg-base-100 shadow-xl border-l-4 border-primary">
                     <div class="card-body">
-                        <h2 class="card-title text-primary">[{$contextName}]</h2>
+                        <div class="flex justify-between items-center">
+                            <h2 class="card-title text-primary">[{$contextName}]</h2>
+                        </div>
                         <div class="overflow-x-auto mt-4">
                             <table class="table table-sm w-full">
                                 <thead>
                                     <tr>
                                         <th class="w-1/4">{_ 'Extension'}</th>
                                         <th>{_ 'Priority'} / {_ 'Application'}</th>
+                                        <th class="w-16"></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -67,6 +157,18 @@
                                                         <span class="badge badge-outline badge-sm mr-2">{explode(',', $parts[1] ?? '1')[0]}</span>
                                                         <code class="text-xs text-secondary">{substr($parts[1] ?? '', strpos($parts[1] ?? '', ',') + 1)}</code>
                                                     </td>
+                                                    <td>
+                                                        <form action="/dialplan/delete" method="POST" onsubmit="return confirm('Delete this entry?')">
+                                                            {var $csrf = csrf_token()}
+                                                            <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                                                            <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
+                                                            <input type="hidden" name="context" value="{$contextName}">
+                                                            <input type="hidden" name="entry" value="{$val}">
+                                                            <button type="submit" class="btn btn-ghost btn-xs text-error">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                            </button>
+                                                        </form>
+                                                    </td>
                                                 </tr>
                                             {/foreach}
                                         {elseif $key === 'include'}
@@ -74,6 +176,7 @@
                                                 <tr>
                                                     <td class="italic text-opacity-50">include</td>
                                                     <td class="text-info">=> {$val}</td>
+                                                    <td></td>
                                                 </tr>
                                              {/foreach}
                                         {/if}

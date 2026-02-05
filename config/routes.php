@@ -1,7 +1,10 @@
 <?php
 
+use Jezebel\App\Controllers\Api\DashboardApiController;
+use Jezebel\Infrastructure\Middleware\RateLimitMiddleware;
 use Jezebel\App\Controllers\SearchController;
 use Jezebel\App\Controllers\Api\MonitoringApiController;
+use Jezebel\App\Controllers\Api\HealthApiController;
 use Jezebel\App\Controllers\AuthController;
 use Jezebel\App\Controllers\CDRController;
 use Jezebel\App\Controllers\ConfigController;
@@ -26,6 +29,7 @@ use Jezebel\App\Controllers\TrunkController;
 use Jezebel\App\Controllers\VoicemailController;
 use Jezebel\App\Controllers\MaintenanceController;
 use Jezebel\App\Controllers\UCPController;
+use Jezebel\App\Controllers\WizardController;
 use Jezebel\Core\Asterisk\AsteriskManager;
 use Jezebel\Infrastructure\Middleware\AuthMiddleware;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
@@ -47,7 +51,22 @@ return function (App $app) {
 
     $app->get('/login', [AuthController::class, 'showLogin']);
     $app->post('/login', [AuthController::class, 'login']);
+    $app->get('/login/2fa', [AuthController::class, 'showTwoFactor']);
+    $app->post('/login/2fa', [AuthController::class, 'verifyTwoFactor']);
     $app->get('/logout', [AuthController::class, 'logout']);
+
+    $app->group('/wizard', function (RouteCollectorProxy $group) {
+        $group->get('', [WizardController::class, 'index']);
+        $group->post('/selection', [WizardController::class, 'selection']);
+        $group->get('/step1', [WizardController::class, 'step1']);
+        $group->post('/step1', [WizardController::class, 'step1Post']);
+        $group->get('/step2', [WizardController::class, 'step2']);
+        $group->post('/step2', [WizardController::class, 'step2Post']);
+        $group->get('/step3', [WizardController::class, 'step3']);
+        $group->post('/step3', [WizardController::class, 'step3Post']);
+        $group->get('/finish', [WizardController::class, 'finish']);
+        $group->post('/process', [WizardController::class, 'process']);
+    })->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/ucp', function (RouteCollectorProxy $group) {
         $group->get('', [UCPController::class, 'index']);
@@ -205,36 +224,67 @@ return function (App $app) {
     $app->get('/monitoring', [MonitoringController::class, 'index'])
         ->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
-    $app->get('/dialplan', [DialplanController::class, 'index'])
-        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+    $app->group('/dialplan', function (RouteCollectorProxy $group) {
+        $group->get('', [DialplanController::class, 'index']);
+        $group->post('/store', [DialplanController::class, 'store']);
+        $group->post('/delete', [DialplanController::class, 'delete']);
+    })->add($app->getContainer()->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->get('/api/monitoring/channels', [MonitoringApiController::class, 'channels'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(30, 60));
+    $app->get('/api/dashboard/stats', [DashboardApiController::class, 'stats'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(30, 60));
+    $app->get('/api/dashboard/system', [DashboardApiController::class, 'system'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(30, 60));
+    $app->get('/api/dashboard/blocked-ips', [DashboardApiController::class, 'blockedIps'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(30, 60));
+    $app->get('/api/dashboard/preferences', [DashboardApiController::class, 'getPreferences'])
         ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+    $app->post('/api/dashboard/preferences', [DashboardApiController::class, 'savePreferences'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+    $app->get('/api/health', [HealthApiController::class, 'status'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(10, 60));
     $app->post('/api/monitoring/hangup', [MonitoringApiController::class, 'hangup'])
-        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(10, 60));
     $app->post('/api/monitoring/transfer', [MonitoringApiController::class, 'transfer'])
-        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(10, 60));
     $app->post('/api/monitoring/spy', [MonitoringApiController::class, 'spy'])
-        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(10, 60));
 
     $app->get('/api/search', [SearchController::class, 'search'])
-        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'))
+        ->add($container->get(RateLimitMiddleware::class)->withLimit(60, 60));
 
     $app->get('/cdr', [CDRController::class, 'index'])
         ->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->group('/maintenance', function (RouteCollectorProxy $group) {
         $group->get('/backup', [MaintenanceController::class, 'showBackup']);
+        $group->get('/audit', [MaintenanceController::class, 'showAuditLog']);
         $group->post('/backup/create', [MaintenanceController::class, 'createBackup']);
         $group->post('/backup/delete/{filename}', [MaintenanceController::class, 'deleteBackup']);
         $group->post('/backup/restore/{filename}', [MaintenanceController::class, 'restoreBackup']);
         $group->post('/firewall/add', [MaintenanceController::class, 'addFirewallRule']);
         $group->post('/firewall/delete/{num}', [MaintenanceController::class, 'deleteFirewallRule']);
         $group->post('/fail2ban/unban', [MaintenanceController::class, 'unbanIp']);
+        $group->post('/update', [MaintenanceController::class, 'performUpdate']);
+        $group->post('/geoip/update', [MaintenanceController::class, 'updateGeoIP']);
     })->add($container->get(AuthMiddleware::class)->withRole('admin'));
 
     $app->get('/config', [ConfigController::class, 'showConfig'])
         ->add($container->get(AuthMiddleware::class)->withRole('admin'));
     $app->post('/config', [ConfigController::class, 'saveConfig'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+    $app->post('/config/2fa/setup', [ConfigController::class, 'setupTwoFactor'])
+        ->add($container->get(AuthMiddleware::class)->withRole('admin'));
+    $app->post('/config/2fa/disable', [ConfigController::class, 'disableTwoFactor'])
         ->add($container->get(AuthMiddleware::class)->withRole('admin'));
 };

@@ -1,0 +1,52 @@
+{layout 'layout.latte'}
+
+{block title}Two-Factor Authentication{/block}
+
+{block content}
+<main class="min-h-screen flex items-center justify-center p-4 bg-grid">
+	<div class="w-full max-w-md">
+		<div class="hero bg-base-100 rounded-box shadow">
+			<div class="hero-content w-full flex-col">
+				<div class="text-center">
+					<h1 class="text-3xl font-bold text-primary">Two-Factor Authentication</h1>
+					<p class="text-base-content/60 mt-2 text-sm">Please enter the 6-digit code from your authenticator app.</p>
+				</div>
+
+                {ifset $error}
+                    <div class="alert alert-error mt-4">
+                        <span>{$error}</span>
+                    </div>
+                {/ifset}
+
+				<form class="card w-full bg-base-100" method="post" action="/login/2fa">
+                    {var $csrf = csrf_token()}
+                    <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                    <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
+					<div class="card-body gap-4">
+						<label class="form-control w-full">
+							<div class="label">
+								<span class="label-text">Authentication Code</span>
+							</div>
+							<input name="code"
+								   class="input input-bordered w-full text-center text-2xl tracking-widest"
+								   placeholder="000000"
+								   maxlength="6"
+								   required
+                                   autofocus
+                                   pattern="\d{6}">
+						</label>
+
+						<div class="card-actions mt-2">
+							<button type="submit" class="btn btn-primary w-full">Verify</button>
+						</div>
+                        
+                        <div class="text-center mt-4">
+                            <a href="/login" class="link link-hover text-sm">Back to Login</a>
+                        </div>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</main>
+{/block}

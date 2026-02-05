@@ -16,11 +16,14 @@ class Config
         $keys = explode('.', $key);
         $value = $this->settings;
 
-        foreach ($keys as $part) {
+        if (!array_all($keys, function ($part) use (&$value) {
             if (!is_array($value) || !isset($value[$part])) {
-                return $default;
+                return false;
             }
             $value = $value[$part];
+            return true;
+        })) {
+            return $default;
         }
 
         return $value;
@@ -31,13 +34,12 @@ class Config
         $keys = explode('.', $key);
         $value = $this->settings;
 
-        foreach ($keys as $part) {
+        return array_all($keys, function ($part) use (&$value) {
             if (!is_array($value) || !isset($value[$part])) {
                 return false;
             }
             $value = $value[$part];
-        }
-
-        return true;
+            return true;
+        });
     }
 }

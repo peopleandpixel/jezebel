@@ -6,68 +6,49 @@ use Jezebel\Core\Asterisk\AsteriskConfig;
 use Jezebel\Core\Asterisk\AsteriskManager;
 use Jezebel\Core\Maintenance\Fail2BanService;
 use Jezebel\Infrastructure\Config\ConfigService;
+use Jezebel\Core\Maintenance\SystemHealthService;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
 use Jezebel\Infrastructure\Security\GeoIPService;
+use PAMI\Message\Action\CoreSettingsAction;
 use PAMI\Message\Action\CoreStatusAction;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
 class DashboardController
 {
-    private string $pjsipFile;
+    private string $pjsipFile {
+        get {
+            if (isset($this->pjsipFile)) {
+                return $this->pjsipFile;
+            }
+            $asteriskPath = $this->configService->getSettings()['asterisk']['config_path'] ?? '/etc/asterisk/';
+            $path = $asteriskPath . 'pjsip.conf';
+            if (!file_exists($path)) {
+                $path = __DIR__ . '/../../../var/asterisk_mock/pjsip.conf';
+            }
+            return $path;
+        }
+    }
 
     public function __construct(
-        private TemplateRenderer $renderer,
-        private AsteriskManager $ami,
-        private ConfigService $configService,
-        private AsteriskConfig $asteriskConfig,
-        private Fail2BanService $fail2BanService,
-        private GeoIPService $geoIPService
+        private readonly TemplateRenderer $renderer,
+        private readonly AsteriskManager $ami,
+        private readonly ConfigService $configService,
+        private readonly AsteriskConfig $asteriskConfig,
+        private readonly Fail2BanService $fail2BanService,
+        private readonly GeoIPService $geoIPService,
+        private readonly SystemHealthService $healthService
     ) {
-        $asteriskPath = $this->configService->getSettings()['asterisk']['config_path'] ?? '/etc/asterisk/';
-        $this->pjsipFile = $asteriskPath . 'pjsip.conf';
-
-        // For development/mocking if file doesn't exist
-        if (!file_exists($this->pjsipFile)) {
-            $mockDir = __DIR__ . '/../../../var/asterisk_mock/';
-            $this->pjsipFile = $mockDir . 'pjsip.conf';
-        }
     }
 
     public function index(Request $request, Response $response): Response
     {
-        $amiStatus = 'Disconnected';
-        $asteriskUptime = 'N/A';
-        $asteriskVersion = 'N/A';
-
-        try {
-            if ($this->ami->connect()) {
-                $amiStatus = 'Connected';
-                // Try to get CoreStatus for uptime
-                try {
-                    $response_ami = $this->ami->sendAction(new CoreStatusAction());
-                    if ($response_ami->isSuccess()) {
-                        $asteriskUptime = $response_ami->getKey('CoreUptime') ?? 'N/A';
-                    }
-                } catch (\Exception $e) {
-                    // Ignore core status errors
-                }
-            }
-        } catch (\Exception $e) {
-            $amiStatus = 'Error: ' . $e->getMessage();
+        if (!($this->configService->getSettings()['app']['wizard_completed'] ?? false)) {
+            return $response->withHeader('Location', '/wizard')->withStatus(302);
         }
 
-        $systemStats = $this->getSystemStats();
-        $blockedIps = $this->getBlockedIpsWithGeo();
-
         return $this->renderer->template($response, 'dashboard.latte', [
-            'user' => $_SESSION['user'],
-            'ami_status' => $amiStatus,
-            'asterisk_uptime' => $asteriskUptime,
-            'asterisk_version' => $asteriskVersion,
-            'system' => $systemStats,
-            'stats' => $this->getGeneralStats(),
-            'blocked_ips' => $blockedIps
+            'user' => $_SESSION['user']
         ]);
     }
 
@@ -97,21 +78,45 @@ class DashboardController
 
         $memInfo = @file_get_contents('/proc/meminfo');
         $memPercent = 0;
+        $memTotal = 0;
+        $memAvailable = 0;
         if ($memInfo) {
             preg_match('/MemTotal:\s+(\d+)/', $memInfo, $matches);
-            $total = $matches[1] ?? 0;
+            $memTotal = ($matches[1] ?? 0) * 1024; // KB to B
             preg_match('/MemAvailable:\s+(\d+)/', $memInfo, $matches);
-            $available = $matches[1] ?? 0;
-            if ($total > 0) {
-                $memPercent = round((($total - $available) / $total) * 100, 1);
+            $memAvailable = ($matches[1] ?? 0) * 1024; // KB to B
+            if ($memTotal > 0) {
+                $memPercent = round((($memTotal - $memAvailable) / $memTotal) * 100, 1);
             }
         }
+
+        // Disk usage
+        $diskTotal = disk_total_space('/');
+        $diskFree = disk_free_space('/');
+        $diskUsed = $diskTotal - $diskFree;
+        $diskPercent = $diskTotal > 0 ? round(($diskUsed / $diskTotal) * 100, 1) : 0;
 
         return [
             'cpu' => $cpuLoad,
             'ram' => $memPercent,
+            'ram_total' => $this->formatBytes($memTotal),
+            'ram_used' => $this->formatBytes($memTotal - $memAvailable),
+            'disk' => $diskPercent,
+            'disk_total' => $this->formatBytes($diskTotal),
+            'disk_used' => $this->formatBytes($diskUsed),
             'uptime' => $this->getSystemUptime()
         ];
+    }
+
+    private function formatBytes(int $bytes, int $precision = 2): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min($pow, count($units) - 1);
+        $bytes /= (1 << (10 * $pow));
+
+        return round($bytes, $precision) . ' ' . $units[$pow];
     }
 
     private function getSystemUptime(): string
@@ -134,6 +139,19 @@ class DashboardController
     {
         $extensions = 0;
         $trunks = 0;
+        $activeCalls = 0;
+
+        // Try to get real-time stats from AMI first
+        try {
+            if ($this->ami->connect()) {
+                $statusResponse = $this->ami->sendAction(new CoreStatusAction());
+                if ($statusResponse->isSuccess()) {
+                    $activeCalls = (int)($statusResponse->getKey('CoreCurrentCalls') ?? 0);
+                }
+            }
+        } catch (\Exception $e) {
+            // AMI not available, fall back to config file
+        }
 
         if (file_exists($this->pjsipFile)) {
             $this->asteriskConfig->load($this->pjsipFile);
@@ -145,7 +163,7 @@ class DashboardController
                     // Check if it's an extension or trunk
                     if (is_numeric($section['_name'])) {
                         $extensions++;
-                    } elseif (str_contains($section['_name'], 'trunk') || (isset($section['_templates']) && str_contains($section['_templates'], 'trunk'))) {
+                    } elseif (str_contains($section['_name'], 'trunk') || (isset($section['_templates']) && str_contains($section['_templates'], 'trunk')) || in_array($section['_name'], ['zadarma', 'dg'])) {
                         $trunks++;
                     }
                 }
@@ -155,7 +173,7 @@ class DashboardController
         return [
             'extensions' => $extensions,
             'trunks' => $trunks,
-            'active_calls' => 0 // Still placeholder, handled by real-time component
+            'active_calls' => $activeCalls
         ];
     }
 }

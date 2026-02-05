@@ -44,8 +44,20 @@ class BackupService
 
         // Backup Asterisk Config if possible
         $asteriskPath = $settings['asterisk']['config_path'] ?? '/etc/asterisk/';
-        if (is_dir($asteriskPath)) {
+        if (is_dir($asteriskPath) && is_readable($asteriskPath)) {
             $this->addDirToZip($zip, $asteriskPath, 'asterisk_conf');
+        }
+
+        // Backup Asterisk Lib if possible
+        $asteriskLibPath = $settings['asterisk']['lib_path'] ?? '/var/lib/asterisk/';
+        if (is_dir($asteriskLibPath) && is_readable($asteriskLibPath)) {
+            $this->addDirToZip($zip, $asteriskLibPath, 'asterisk_lib');
+        }
+
+        // Backup Asterisk Share if possible
+        $asteriskSharePath = $settings['asterisk']['share_path'] ?? '/usr/share/asterisk/';
+        if (is_dir($asteriskSharePath) && is_readable($asteriskSharePath)) {
+            $this->addDirToZip($zip, $asteriskSharePath, 'asterisk_share');
         }
 
         $zip->close();
@@ -55,17 +67,25 @@ class BackupService
 
     private function addDirToZip(ZipArchive $zip, string $path, string $zipPath): void
     {
-        $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($path),
-            \RecursiveIteratorIterator::LEAVES_ONLY
-        );
+        if (!is_dir($path) || !is_readable($path)) {
+            return;
+        }
 
-        foreach ($files as $name => $file) {
-            if (!$file->isDir()) {
-                $filePath = $file->getRealPath();
-                $relativePath = $zipPath . '/' . substr($filePath, strlen($path) + 1);
-                $zip->addFile($filePath, $relativePath);
+        try {
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($path, \RecursiveDirectoryIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::LEAVES_ONLY
+            );
+
+            foreach ($files as $name => $file) {
+                if ($file->isFile()) {
+                    $filePath = $file->getRealPath();
+                    $relativePath = $zipPath . '/' . substr($filePath, strlen($path) + 1);
+                    $zip->addFile($filePath, $relativePath);
+                }
             }
+        } catch (\Exception $e) {
+            // Log or ignore if we can't read some files
         }
     }
 
@@ -117,6 +137,24 @@ class BackupService
                 copy($tempDir . '/local.php', __DIR__ . '/../../../config/local.php');
             }
 
+            // Restore Asterisk Directories
+            $settings = $this->configService->getSettings();
+            $asteriskConfigs = [
+                'asterisk_conf' => $settings['asterisk']['config_path'] ?? '/etc/asterisk/',
+                'asterisk_lib' => $settings['asterisk']['lib_path'] ?? '/var/lib/asterisk/',
+                'asterisk_share' => $settings['asterisk']['share_path'] ?? '/usr/share/asterisk/',
+            ];
+
+            foreach ($asteriskConfigs as $zipFolder => $targetPath) {
+                $sourcePath = $tempDir . '/' . $zipFolder;
+                if (is_dir($sourcePath)) {
+                    if (!is_dir($targetPath)) {
+                        mkdir($targetPath, 0755, true);
+                    }
+                    $this->copyRecursive($sourcePath, $targetPath);
+                }
+            }
+
             // Clean up
             $this->recursiveRmdir($tempDir);
         } else {
@@ -139,5 +177,21 @@ class BackupService
             }
             rmdir($dir);
         }
+    }
+
+    private function copyRecursive(string $source, string $target): void
+    {
+        $dir = opendir($source);
+        @mkdir($target);
+        while (false !== ($file = readdir($dir))) {
+            if (($file != '.') && ($file != '..')) {
+                if (is_dir($source . '/' . $file)) {
+                    $this->copyRecursive($source . '/' . $file, $target . '/' . $file);
+                } else {
+                    copy($source . '/' . $file, $target . '/' . $file);
+                }
+            }
+        }
+        closedir($dir);
     }
 }

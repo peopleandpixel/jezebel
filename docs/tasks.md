@@ -58,9 +58,22 @@
 - [x] Fail2Ban integration & Monitoring
 - [x] Firewall management (iptables/nftables)
 - [x] Backup & Restore system (config + database)
-- [x] Automated System Updates
+- [x] Automated System Updates (Implemented via `UpdateService` with Composer/APT integration)
 - [x] Certificate Management (Let's Encrypt)
 - [x] SNMP Monitoring support
+- [x] System Health Monitoring (Added `SystemHealthService` for unified status checks)
+
+## Planned Improvements & Optimizations
+- [x] Implement Caching layer for Asterisk Configuration parsing
+- [x] Add background worker for long-running tasks (Backups, Updates)
+- [x] Implement real-time AMI event stream via WebSockets
+- [x] Optimize GeoIP lookups with local database auto-updater
+- [x] Enhance Visual IVR Flow Builder with drag-and-drop interface
+- [x] Add comprehensive API test coverage
+- [x] Move CDR Importer to background worker (currently runs on page load)
+- [x] Implement asynchronous Dashboard data fetching (HTMX/AJAX) to improve initial load time
+- [x] Optimize `AsteriskConfig` section lookups for large configuration files
+- [x] Add Redis/Memcached support for session and configuration caching
 
 ## Documentation & Deployment
 - [x] Write API Documentation (if applicable)
@@ -84,6 +97,9 @@
 - [x] GeoIP integration (MaxMind) for IP-based firewalking
 - [x] Visual blocking map for Dashboard
 - [x] Short-lived JWT tokens for WebRTC/API extensions
+- [x] Implement API Rate Limiting middleware
+- [x] Add 2FA support for Admin logins (TOTP)
+- [x] Security Audit log for all configuration changes
 
 ### UX & Advanced Tooling
 - [x] Global Search / Command Palette (Ctrl+K)
@@ -92,3 +108,6 @@
 - [x] Live Channel Controls (Hangup, Transfer, Spy) in Dashboard
 - [x] Built-in WebRTC Softphone for UCP
 - [x] Bulk Import/Export (CSV/Excel) for Extensions and DIDs
+- [x] Add entity-specific search (search by number, CID, or MAC address)
+- [x] Create a centralized Validation Service for all CRUD operations
+- [x] Implement Dashboard personalization (draggable widgets)

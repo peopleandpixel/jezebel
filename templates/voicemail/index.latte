@@ -21,7 +21,10 @@
     
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold">Voicemail Configuration</h1>
+            <div>
+                <h1 class="text-3xl font-bold">Voicemail Configuration</h1>
+                <p class="text-base-content/60 mt-1" x-show="showHelp">{_ 'Voicemail allows callers to leave messages when an extension is busy or does not answer.'}</p>
+            </div>
             <a href="/voicemail/create" class="btn btn-primary">Add Mailbox</a>
         </div>
 

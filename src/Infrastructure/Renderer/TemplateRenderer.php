@@ -5,7 +5,7 @@ namespace Jezebel\Infrastructure\Renderer;
 use Latte\Engine;
 use Psr\Http\Message\ResponseInterface;
 
-final class TemplateRenderer
+class TemplateRenderer
 {
     private static array $globalData = [];
 

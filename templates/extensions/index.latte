@@ -21,7 +21,10 @@
     
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold">Extension Management</h1>
+            <div>
+                <h1 class="text-3xl font-bold">Extension Management</h1>
+                <p class="text-base-content/60 mt-1" x-show="showHelp">{_ 'help.extensions'|noescape}</p>
+            </div>
             <div class="flex gap-2">
                 <a href="/extensions/export" class="btn btn-outline">Export CSV</a>
                 <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">Import CSV</button>

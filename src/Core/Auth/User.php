@@ -10,7 +10,9 @@ class User
         public readonly string $role,
         public readonly ?string $extension = null,
         public readonly ?int $tenantId = null,
-        public readonly ?string $passwordHash = null
+        public readonly ?string $passwordHash = null,
+        public readonly ?string $twoFactorSecret = null,
+        public readonly bool $twoFactorEnabled = false
     ) {
     }
 }

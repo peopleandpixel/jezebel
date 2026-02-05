@@ -176,4 +176,94 @@ class IVRCompilerTest extends TestCase
         $this->assertStringContainsString('same => n(true_2),Playback(special_welcome)', $sLogic);
         $this->assertStringContainsString('same => n(false_2),Playback(normal_welcome)', $sLogic);
     }
+
+    public function testCompileLogicFalseOnly(): void
+    {
+        $builderData = [
+            'drawflow' => [
+                'Home' => [
+                    'data' => [
+                        '1' => [
+                            'id' => 1,
+                            'name' => 'start',
+                            'outputs' => [
+                                'output_1' => [
+                                    'connections' => [['node' => '2', 'output' => 'input_1']]
+                                ]
+                            ]
+                        ],
+                        '2' => [
+                            'id' => 2,
+                            'name' => 'logic',
+                            'data' => ['condition' => '${CALLERID(num)} == 1000'],
+                            'outputs' => [
+                                'output_1' => [
+                                    'connections' => []
+                                ],
+                                'output_2' => [
+                                    'connections' => [['node' => '4', 'output' => 'input_1']]
+                                ]
+                            ]
+                        ],
+                        '4' => [
+                            'id' => 4,
+                            'name' => 'playback',
+                            'data' => ['file' => 'normal_welcome'],
+                            'outputs' => []
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $result = $this->compiler->compile($builderData, 'LogicIVR');
+
+        $this->assertArrayHasKey('s', $result);
+        $sLogic = implode("\n", $result['s']);
+        $this->assertStringContainsString('ExecIf(!${CALLERID(num)} == 1000?NoOp(Condition False))', $sLogic);
+        $this->assertStringContainsString('Playback(normal_welcome)', $sLogic);
+    }
+
+    public function testCompileDialAndSetVar(): void
+    {
+        $builderData = [
+            'drawflow' => [
+                'Home' => [
+                    'data' => [
+                        '1' => [
+                            'id' => 1,
+                            'name' => 'start',
+                            'outputs' => [
+                                'output_1' => [
+                                    'connections' => [['node' => '2', 'output' => 'input_1']]
+                                ]
+                            ]
+                        ],
+                        '2' => [
+                            'id' => 2,
+                            'name' => 'setvar',
+                            'data' => ['name' => 'MYVAR', 'value' => '123'],
+                            'outputs' => [
+                                'output_1' => [
+                                    'connections' => [['node' => '3', 'output' => 'input_1']]
+                                ]
+                            ]
+                        ],
+                        '3' => [
+                            'id' => 3,
+                            'name' => 'dial',
+                            'data' => ['destination' => '6001', 'timeout' => 20],
+                            'outputs' => []
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $result = $this->compiler->compile($builderData, 'DialTest');
+        $sLogic = implode("\n", $result['s']);
+        
+        $this->assertStringContainsString('Set(MYVAR=123)', $sLogic);
+        $this->assertStringContainsString('Dial(PJSIP/6001,20)', $sLogic);
+    }
 }

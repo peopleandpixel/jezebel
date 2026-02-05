@@ -18,6 +18,9 @@ class Translator
 
     public function translate(mixed $message, ...$parameters): string
     {
+        if ($message === null) {
+            return '';
+        }
         $key = (string)$message;
         $translation = $this->translations[$key] ?? $key;
 

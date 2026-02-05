@@ -100,7 +100,10 @@ class IVRController
                     } else {
                         // Check if the line already contains 'same => n'
                         if (str_starts_with($line, 'same => n')) {
-                            $sectionData['exten'][] = "$exten,$line";
+                            // Extract just the part after 'same => n'
+                            $part = trim(substr($line, 9));
+                            // If it starts with a label like (label), it should be handled
+                            $sectionData['exten'][] = "$exten,same => n$part";
                         } else {
                             $sectionData['exten'][] = "$exten,n,$line";
                         }

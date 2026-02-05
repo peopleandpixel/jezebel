@@ -29,7 +29,10 @@ class AuthService
             $data['username'],
             $data['role'],
             $data['extension'] ?? null,
-            isset($data['tenant_id']) ? (int)$data['tenant_id'] : null
+            isset($data['tenant_id']) ? (int)$data['tenant_id'] : null,
+            null,
+            $data['two_factor_secret'] ?? null,
+            (bool)($data['two_factor_enabled'] ?? false)
         );
     }
 
@@ -48,7 +51,10 @@ class AuthService
             $data['username'],
             $data['role'],
             $data['extension'] ?? null,
-            isset($data['tenant_id']) ? (int)$data['tenant_id'] : null
+            isset($data['tenant_id']) ? (int)$data['tenant_id'] : null,
+            null,
+            $data['two_factor_secret'] ?? null,
+            (bool)($data['two_factor_enabled'] ?? false)
         );
     }
 
@@ -73,7 +79,22 @@ class AuthService
             $data['username'],
             $data['role'],
             $data['extension'] ?? null,
-            isset($data['tenant_id']) ? (int)$data['tenant_id'] : null
+            isset($data['tenant_id']) ? (int)$data['tenant_id'] : null,
+            null,
+            $data['two_factor_secret'] ?? null,
+            (bool)($data['two_factor_enabled'] ?? false)
         );
+    }
+
+    public function updateTwoFactorSecret(int $userId, ?string $secret): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET two_factor_secret = :secret WHERE id = :userId');
+        $stmt->execute(['secret' => $secret, 'userId' => $userId]);
+    }
+
+    public function enableTwoFactor(int $userId, bool $enabled = true): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET two_factor_enabled = :enabled WHERE id = :userId');
+        $stmt->execute(['enabled' => $enabled ? 1 : 0, 'userId' => $userId]);
     }
 }

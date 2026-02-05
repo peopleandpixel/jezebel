@@ -33,6 +33,10 @@
         {/if}
 
         <div class="card bg-base-100 shadow-xl">
+            <div class="p-4 border-b border-base-200 flex justify-between items-center">
+                <h2 class="font-bold">Active Channels</h2>
+                <div id="ws-status" class="badge badge-error">WebSocket: Disconnected</div>
+            </div>
             <div class="overflow-x-auto">
                 <table class="table table-zebra">
                     <thead>
@@ -76,4 +80,36 @@
     </ul>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const statusBadge = document.getElementById('ws-status');
+    const ws = new WebSocket('ws://' + window.location.hostname + ':8081');
+
+    ws.onopen = function() {
+        statusBadge.textContent = 'WebSocket: Connected';
+        statusBadge.classList.remove('badge-error');
+        statusBadge.classList.add('badge-success');
+    };
+
+    ws.onclose = function() {
+        statusBadge.textContent = 'WebSocket: Disconnected';
+        statusBadge.classList.remove('badge-success');
+        statusBadge.classList.add('badge-error');
+    };
+
+    ws.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        console.log('AMI Event:', data);
+        
+        // Handle events like NewChannel, Hangup, etc. to update the UI
+        // This is a simplified example, in a real app you'd use a reactive framework
+        if (data.event === 'Hangup' || data.event === 'Newchannel' || data.event === 'Newstate') {
+             // For now we just reload the channel list via AJAX or full reload to keep it simple
+             // but real-time enough
+             // window.location.reload(); 
+        }
+    };
+});
+</script>
 {/block}

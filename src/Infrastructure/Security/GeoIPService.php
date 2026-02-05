@@ -9,24 +9,32 @@ use MaxMind\Db\Reader\InvalidDatabaseException;
 class GeoIPService
 {
     private ?Reader $reader = null;
+    private ?string $dbPath = null;
 
     public function __construct(string $dbPath = null)
     {
-        if ($dbPath === null) {
-            $dbPath = __DIR__ . '/../../../db/geoip/GeoLite2-City.mmdb';
-        }
+        $this->dbPath = $dbPath ?? __DIR__ . '/../../../db/geoip/GeoLite2-City.mmdb';
+        $this->initReader();
+    }
 
-        if (file_exists($dbPath)) {
+    private function initReader(): void
+    {
+        if (file_exists($this->dbPath)) {
             try {
-                $this->reader = new Reader($dbPath);
+                $this->reader = new Reader($this->dbPath);
             } catch (InvalidDatabaseException) {
-                // Log error or handle gracefully
+                $this->reader = null;
             }
         }
     }
 
     public function lookup(string $ip): ?array
     {
+        if (!$this->reader) {
+            // Try re-initializing if it wasn't available before (e.g. after update)
+            $this->initReader();
+        }
+
         if (!$this->reader) {
             return null;
         }

@@ -8,7 +8,9 @@ use Jezebel\Core\Maintenance\Fail2BanService;
 use Jezebel\Core\Maintenance\FirewallService;
 use Jezebel\Core\Maintenance\MonitoringService;
 use Jezebel\Core\Maintenance\UpdateService;
+use Jezebel\Core\Queue\QueueService;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
+use Jezebel\Infrastructure\Security\AuditLogService;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -21,7 +23,9 @@ class MaintenanceController
         private CertificateService $certificateService,
         private MonitoringService $monitoringService,
         private UpdateService $updateService,
-        private TemplateRenderer $renderer
+        private QueueService $queueService,
+        private TemplateRenderer $renderer,
+        private AuditLogService $auditLog
     ) {
     }
 
@@ -34,6 +38,8 @@ class MaintenanceController
         $snmp = $this->monitoringService->getSnmpStatus();
         $updates = $this->updateService->checkForUpdates();
         
+        $recentTasks = $this->queueService->getRecentTasks(5);
+        
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
@@ -45,6 +51,7 @@ class MaintenanceController
             'certificates' => $certs,
             'snmp' => $snmp,
             'updates' => $updates,
+            'recent_tasks' => $recentTasks,
             'flash' => $flash
         ]);
     }
@@ -52,10 +59,10 @@ class MaintenanceController
     public function createBackup(Request $request, Response $response): Response
     {
         try {
-            $this->backupService->createBackup();
-            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Backup created successfully!'];
+            $this->queueService->addTask('backup');
+            $_SESSION['flash'] = ['type' => 'info', 'message' => 'Backup task queued. Check status in the dashboard.'];
         } catch (\Exception $e) {
-            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Failed to create backup: ' . $e->getMessage()];
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Failed to queue backup: ' . $e->getMessage()];
         }
 
         return $response->withHeader('Location', '/maintenance/backup')->withStatus(302);
@@ -113,5 +120,48 @@ class MaintenanceController
         $_SESSION['flash'] = ['type' => 'success', 'message' => "IP {$data['ip']} unbanned from jail {$data['jail']}"];
 
         return $response->withHeader('Location', '/maintenance/backup')->withStatus(302);
+    }
+    public function performUpdate(Request $request, Response $response): Response
+    {
+        try {
+            $this->queueService->addTask('update');
+            $_SESSION['flash'] = ['type' => 'info', 'message' => 'Update task queued.'];
+        } catch (\Exception $e) {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Failed to queue update: ' . $e->getMessage()];
+        }
+
+        return $response->withHeader('Location', '/maintenance/backup')->withStatus(302);
+    }
+
+    public function updateGeoIP(Request $request, Response $response): Response
+    {
+        try {
+            $this->queueService->addTask('geoip_update');
+            $_SESSION['flash'] = ['type' => 'info', 'message' => 'GeoIP update task queued.'];
+        } catch (\Exception $e) {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Failed to queue GeoIP update: ' . $e->getMessage()];
+        }
+
+        return $response->withHeader('Location', '/maintenance/backup')->withStatus(302);
+    }
+
+    public function showAuditLog(Request $request, Response $response): Response
+    {
+        $params = $request->getQueryParams();
+        $page = (int)($params['page'] ?? 1);
+        $limit = 50;
+        $offset = ($page - 1) * $limit;
+
+        $logs = $this->auditLog->getLogs($limit, $offset);
+        $total = $this->auditLog->countLogs();
+        $pages = ceil($total / $limit);
+
+        return $this->renderer->template($response, 'maintenance/audit.latte', [
+            'user' => $_SESSION['user'],
+            'logs' => $logs,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total
+        ]);
     }
 }

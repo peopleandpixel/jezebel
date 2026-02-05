@@ -223,38 +223,89 @@
                 </div>
             </div>
 
-            <!-- System Updates -->
-            <div class="card bg-base-100 shadow-xl mb-12">
-                <div class="card-body">
-                    <div class="flex justify-between items-center">
-                        <h2 class="card-title"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg> System Updates</h2>
-                        <div class="text-sm">Current Version: <span class="badge badge-outline font-mono">{$updates['jezebel_version']}</span></div>
-                    </div>
-                    
-                    <div class="flex items-center gap-8 my-4">
-                        <div class="stats shadow bg-base-200">
-                            <div class="stat">
-                                <div class="stat-title">System Updates</div>
-                                <div class="stat-value text-primary">{$updates['system_updates']}</div>
-                            </div>
-                            <div class="stat">
-                                <div class="stat-title">Security Updates</div>
-                                <div class="stat-value text-error">{$updates['security_updates']}</div>
-                            </div>
+            <!-- System Updates & GeoIP -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="card bg-base-100 shadow-xl">
+                    <div class="card-body">
+                        <div class="flex justify-between items-center">
+                            <h2 class="card-title"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg> System Updates</h2>
+                            <div class="text-xs opacity-50 font-mono">{$updates['jezebel_version']}</div>
                         </div>
                         
-                        {if $updates['update_available']}
-                            <div class="flex-1 bg-info/10 p-4 rounded-lg border border-info/20">
-                                <div class="font-bold text-info">Update Available!</div>
-                                <div class="text-sm">Jezebel {$updates['latest_version']} is now available.</div>
+                        <div class="grid grid-cols-2 gap-4 my-4">
+                            <div class="bg-base-200 rounded-lg p-3 text-center">
+                                <div class="text-xs uppercase opacity-50">System</div>
+                                <div class="text-xl font-bold text-primary">{$updates['system_updates']}</div>
                             </div>
-                        {/if}
-                    </div>
+                            <div class="bg-base-200 rounded-lg p-3 text-center">
+                                <div class="text-xs uppercase opacity-50">Security</div>
+                                <div class="text-xl font-bold text-error">{$updates['security_updates']}</div>
+                            </div>
+                        </div>
 
-                    <div class="card-actions justify-end">
-                        <button class="btn btn-ghost">Check Again</button>
-                        <button class="btn btn-primary">Apply All Updates</button>
+                        <div class="card-actions justify-end mt-4">
+                            <form method="POST" action="/maintenance/update">
+                                {var $token = csrf_token()}
+                                <input type="hidden" name="{$token['nameKey']}" value="{$token['name']}">
+                                <input type="hidden" name="{$token['valueKey']}" value="{$token['value']}">
+                                <button type="submit" class="btn btn-primary btn-sm" {if !$updates['update_available']}disabled{/if}>Apply Updates</button>
+                            </form>
+                        </div>
                     </div>
+                </div>
+
+                <div class="card bg-base-100 shadow-xl">
+                    <div class="card-body">
+                        <h2 class="card-title"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-info" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg> GeoIP Database</h2>
+                        <p class="text-sm opacity-70">Automatic lookup for IP addresses and locations. Keep your database updated for better accuracy.</p>
+                        
+                        <div class="card-actions justify-end mt-4">
+                            <form method="POST" action="/maintenance/geoip/update">
+                                {var $token = csrf_token()}
+                                <input type="hidden" name="{$token['nameKey']}" value="{$token['name']}">
+                                <input type="hidden" name="{$token['valueKey']}" value="{$token['value']}">
+                                <button type="submit" class="btn btn-info btn-sm">Update Database</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="text-2xl font-bold mb-6">Recent Background Tasks</h2>
+            <div class="card bg-base-100 shadow-xl overflow-hidden mb-12">
+                <div class="table-sm w-full">
+                    <table class="table table-zebra w-full">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Started</th>
+                                <th>Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {foreach $recent_tasks as $task}
+                                <tr>
+                                    <td class="capitalize">{$task['type']}</td>
+                                    <td>
+                                        <div class="badge {if $task['status'] == 'completed'}badge-success{elseif $task['status'] == 'failed'}badge-error{elseif $task['status'] == 'running'}badge-info{else}badge-ghost{/if}">
+                                            {$task['status']}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <progress class="progress progress-primary w-20" value="{$task['progress']}" max="100"></progress>
+                                    </td>
+                                    <td class="text-xs">{$task['started_at']}</td>
+                                    <td class="text-xs">{$task['completed_at']}</td>
+                                </tr>
+                            {else}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-base-content/50">No recent tasks</td>
+                                </tr>
+                            {/foreach}
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>

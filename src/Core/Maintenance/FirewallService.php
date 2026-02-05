@@ -75,21 +75,22 @@ class FirewallService
         return $rules;
     }
 
-    public function addRule(string $target, string $protocol, string $source, string $port = null): void
+    public function addRule(string $target, string $protocol, string $source, string $port = null): bool
     {
-        $command = "iptables -A INPUT -p $protocol -s $source";
+        $command = "sudo iptables -A INPUT -p $protocol -s $source";
         if ($port) {
             $command .= " --dport $port";
         }
         $command .= " -j $target";
 
-        // exec($command);
-        // Logging or actual execution here
+        exec($command, $output, $returnVar);
+        return $returnVar === 0;
     }
 
-    public function deleteRule(int $lineNum): void
+    public function deleteRule(int $lineNum): bool
     {
-        $command = "iptables -D INPUT $lineNum";
-        // exec($command);
+        $command = "sudo iptables -D INPUT $lineNum";
+        exec($command, $output, $returnVar);
+        return $returnVar === 0;
     }
 }

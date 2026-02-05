@@ -19,55 +19,182 @@
       </div>
     </div>
     
-    <div class="p-8 w-full h-full bg-grid">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="stats shadow">
-              <div class="stat">
-                <div class="stat-title">{_ 'AMI Status'}</div>
-                <div class="stat-value text-sm {if str_contains($ami_status, 'Connected')}text-success{else}text-error{/if}">{$ami_status}</div>
-                <div class="stat-desc">Asterisk Manager Interface</div>
-              </div>
-            </div>
+    <div class="p-8 w-full h-full bg-grid" x-data="{
+        stats: { ami_status: '...', extensions: '...', trunks: '...', active_calls: '...', asterisk_uptime: '...', asterisk_version: '...' },
+        system: { cpu: '...', ram: '...', ram_used: '...', ram_total: '...', disk: '...', disk_used: '...', disk_total: '...', uptime: '...' },
+        blocked_ips: [],
+        health: { status: 'loading', checks: [] },
+        loading: true,
+        widgets: [
+            { id: 'ami_status', title: 'AMI Status', visible: true },
+            { id: 'extensions', title: 'Extensions', visible: true },
+            { id: 'trunks', title: 'Trunks', visible: true },
+            { id: 'active_calls', title: 'Active Calls', visible: true },
+            { id: 'system_load', title: 'System Load', visible: true },
+            { id: 'ram_usage', title: 'RAM Usage', visible: true },
+            { id: 'disk_usage', title: 'Disk Usage', visible: true },
+            { id: 'blocked_ips', title: 'Blocked IPs', visible: true }
+        ],
+        fetchDashboardData() {
+            Promise.all([
+                fetch('/api/dashboard/stats').then(res => res.json()),
+                fetch('/api/dashboard/system').then(res => res.json()),
+                fetch('/api/dashboard/blocked-ips').then(res => res.json()),
+                fetch('/api/health').then(res => res.json()),
+                fetch('/api/dashboard/preferences').then(res => res.json())
+            ]).then(([stats, system, blocked_ips, health, prefs]) => {
+                this.stats = stats;
+                this.system = system;
+                this.blocked_ips = blocked_ips;
+                this.health = health;
+                if (prefs && prefs.length > 0) {
+                    this.widgets = prefs;
+                }
+                this.loading = false;
+                this.initMap();
+                this.initSortable();
+            });
+        },
+        initSortable() {
+            this.$nextTick(() => {
+                const el = document.getElementById('widget-grid');
+                if (el) {
+                    Sortable.create(el, {
+                        animation: 150,
+                        ghostClass: 'bg-base-300',
+                        onEnd: (evt) => {
+                            const newOrder = Array.from(el.children).map(child => child.dataset.id);
+                            const updatedWidgets = [];
+                            newOrder.forEach(id => {
+                                const widget = this.widgets.find(w => w.id === id);
+                                if (widget) updatedWidgets.push(widget);
+                            });
+                            this.widgets = updatedWidgets;
+                            this.savePreferences();
+                        }
+                    });
+                }
+            });
+        },
+        savePreferences() {
+            const csrf = {
+                name: document.querySelector('input[name=&quot;csrf_name&quot;]')?.value,
+                value: document.querySelector('input[name=&quot;csrf_value&quot;]')?.value
+            };
+            const formData = new FormData();
+            formData.append('csrf_name', csrf.name);
+            formData.append('csrf_value', csrf.value);
             
-            <div class="stats shadow">
-              <div class="stat">
-                <div class="stat-title">{_ 'Extensions'}</div>
-                <div class="stat-value text-primary">{$stats['extensions']}</div>
-                <div class="stat-desc">{_ 'Configured endpoints'}</div>
-              </div>
-            </div>
+            // Note: In real scenarios, CSRF headers are better
+            fetch('/api/dashboard/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    widgets: this.widgets,
+                    csrf_name: csrf.name,
+                    csrf_value: csrf.value
+                })
+            });
+        },
+        initMap() {
+            if (this.blocked_ips.length > 0 && typeof L !== 'undefined') {
+                var map = L.map('map').setView([20, 0], 2);
+                L.tileLayer('https://tile.openstreetmap.org/z/x/y.png', {
+                    attribution: '&copy; <a href=\'https://www.openstreetmap.org/copyright\'>OpenStreetMap</a> contributors'
+                }).addTo(map);
 
-            <div class="stats shadow">
-              <div class="stat">
-                <div class="stat-title">{_ 'Trunks'}</div>
-                <div class="stat-value text-accent">{$stats['trunks']}</div>
-                <div class="stat-desc">{_ 'Active trunks'}</div>
-              </div>
+                this.blocked_ips.forEach(function(item) {
+                    if (item.geo && item.geo.latitude && item.geo.longitude) {
+                        L.marker([item.geo.latitude, item.geo.longitude])
+                            .addTo(map)
+                            .bindPopup('<b>IP:</b> ' + item.ip + '<br><b>Jail:</b> ' + item.jail + '<br><b>Location:</b> ' + (item.geo.city || 'Unknown') + ', ' + item.geo.country_name);
+                    }
+                });
+            }
+        }
+    }" x-init="fetchDashboardData()">
+        <div class="mb-8" x-show="showHelp" x-cloak>
+            <div class="alert alert-info shadow-lg border-l-4 border-l-info">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div>
+                    <h3 class="font-bold">{_ 'Dashboard Overview'}</h3>
+                    <div class="text-sm">{_ 'help.dashboard'|noescape}</div>
+                </div>
             </div>
+        </div>
 
-            <div class="stats shadow">
-              <div class="stat">
-                <div class="stat-title">{_ 'System Load'}</div>
-                <div class="stat-value text-secondary">{$system['cpu']}</div>
-                <div class="stat-desc">Uptime: {$system['uptime']}</div>
-              </div>
-            </div>
+        {var $token = csrf_token_data()}
+        <input type="hidden" name="csrf_name" value="{$token['name']}">
+        <input type="hidden" name="csrf_value" value="{$token['value']}">
 
-            <div class="stats shadow">
-              <div class="stat">
-                <div class="stat-title">{_ 'RAM Usage'}</div>
-                <div class="stat-value text-accent">{$system['ram']}%</div>
-                <div class="stat-desc">{_ 'Memory Load'}</div>
-              </div>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="widget-grid">
+            <template x-for="widget in widgets" :key="widget.id">
+                <div :data-id="widget.id" x-show="widget.visible" class="cursor-move">
+                    <div x-show="widget.id === 'ami_status'" class="stats shadow bg-primary text-primary-content w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title text-primary-content opacity-70">{_ 'AMI Status'}</div>
+                        <div class="stat-value text-2xl" x-text="stats.ami_status">...</div>
+                        <div class="stat-desc text-primary-content opacity-70">Asterisk Manager</div>
+                      </div>
+                    </div>
+                    
+                    <div x-show="widget.id === 'extensions'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'Extensions'}</div>
+                        <div class="stat-value text-primary" x-text="stats.extensions">...</div>
+                        <div class="stat-desc">{_ 'Configured endpoints'}</div>
+                      </div>
+                    </div>
 
-            <div class="stats shadow">
-              <div class="stat">
-                <div class="stat-title">{_ 'Blocked IPs'}</div>
-                <div class="stat-value text-error">{count($blocked_ips)}</div>
-                <div class="stat-desc">{_ 'Total across all jails'}</div>
-              </div>
-            </div>
+                    <div x-show="widget.id === 'trunks'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'Trunks'}</div>
+                        <div class="stat-value text-accent" x-text="stats.trunks">...</div>
+                        <div class="stat-desc">{_ 'Active trunks'}</div>
+                      </div>
+                    </div>
+
+                    <div x-show="widget.id === 'active_calls'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'Active Calls'}</div>
+                        <div class="stat-value text-secondary" x-text="stats.active_calls">...</div>
+                        <div class="stat-desc">{_ 'Currently in progress'}</div>
+                      </div>
+                    </div>
+
+                    <div x-show="widget.id === 'system_load'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'System Load'}</div>
+                        <div class="stat-value text-secondary" x-text="system.cpu">...</div>
+                        <div class="stat-desc">Uptime: <span x-text="system.uptime">...</span></div>
+                      </div>
+                    </div>
+
+                    <div x-show="widget.id === 'ram_usage'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'RAM Usage'}</div>
+                        <div class="stat-value text-accent"><span x-text="system.ram">...</span>%</div>
+                        <div class="stat-desc"><span x-text="system.ram_used">...</span> / <span x-text="system.ram_total">...</span></div>
+                      </div>
+                    </div>
+
+                    <div x-show="widget.id === 'disk_usage'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'Disk Usage'}</div>
+                        <div class="stat-value text-warning"><span x-text="system.disk">...</span>%</div>
+                        <div class="stat-desc"><span x-text="system.disk_used">...</span> / <span x-text="system.disk_total">...</span></div>
+                      </div>
+                    </div>
+
+                    <div x-show="widget.id === 'blocked_ips'" class="stats shadow w-full h-full">
+                      <div class="stat">
+                        <div class="stat-title">{_ 'Blocked IPs'}</div>
+                        <div class="stat-value text-error" x-text="blocked_ips.length">...</div>
+                        <div class="stat-desc">{_ 'Total across all jails'}</div>
+                      </div>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -75,23 +202,6 @@
                 <div class="card-body">
                     <h2 class="card-title">{_ 'Visual Blocking Map'}</h2>
                     <div id="map" style="height: 400px;" class="rounded-lg"></div>
-                    <script>
-                        document.addEventListener('DOMContentLoaded', function() {
-                            var map = L.map('map').setView([20, 0], 2);
-                            L.tileLayer('https://{l}s{r}.tile.openstreetmap.org/{l}z{r}/{l}x{r}/{l}y{r}.png', {
-                                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                            }).addTo(map);
-
-                            var blockedIps = {$blocked_ips|noescape};
-                            blockedIps.forEach(function(item) {
-                                if (item.geo && item.geo.latitude && item.geo.longitude) {
-                                    L.marker([item.geo.latitude, item.geo.longitude])
-                                        .addTo(map)
-                                        .bindPopup('<b>IP:</b> ' + item.ip + '<br><b>Jail:</b> ' + item.jail + '<br><b>Location:</b> ' + (item.geo.city || 'Unknown') + ', ' + item.geo.country_name);
-                                }
-                            });
-                        });
-                    </script>
                 </div>
             </div>
 
@@ -183,15 +293,15 @@
                         <tbody>
                             <tr>
                                 <td>{_ 'AMI Status'}</td>
-                                <td><span class="badge {if str_contains($ami_status, 'Connected')}badge-success{else}badge-error{/if}">{$ami_status}</span></td>
+                                <td><span class="badge" :class="stats.ami_status && stats.ami_status.includes('Connected') ? 'badge-success' : 'badge-error'" x-text="stats.ami_status">...</span></td>
                             </tr>
                             <tr>
                                 <td>{_ 'Asterisk Uptime'}</td>
-                                <td>{$asterisk_uptime}</td>
+                                <td x-text="stats.asterisk_uptime">...</td>
                             </tr>
                             <tr>
                                 <td>{_ 'Asterisk Version'}</td>
-                                <td>{$asterisk_version}</td>
+                                <td x-text="stats.asterisk_version">...</td>
                             </tr>
                         </tbody>
                     </table>

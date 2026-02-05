@@ -5,6 +5,8 @@ namespace Jezebel\App\Controllers;
 use Jezebel\Core\Asterisk\AsteriskConfig;
 use Jezebel\Infrastructure\Config\ConfigService;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
+use Jezebel\Infrastructure\Validation\ValidatorInterface;
+use PDO;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -15,7 +17,9 @@ class TrunkController
     public function __construct(
         private ConfigService $configService,
         private TemplateRenderer $renderer,
-        private AsteriskConfig $asteriskConfig
+        private AsteriskConfig $asteriskConfig,
+        private PDO $pdo,
+        private ValidatorInterface $validator
     ) {
         $asteriskPath = $this->configService->getSettings()['asterisk']['config_path'] ?? '/etc/asterisk/';
         $this->pjsipFile = $asteriskPath . 'pjsip.conf';
@@ -38,11 +42,36 @@ class TrunkController
         foreach ($sections as $key => $section) {
             $data = $this->asteriskConfig->getSectionByKey($key);
             if (isset($data['type']) && $data['type'] === 'registration') {
-                $trunks[$section['_name']] = [
-                    'name' => $section['_name'],
+                $name = str_replace('-reg', '', $section['_name']);
+                $trunks[$name] = [
+                    'name' => $name,
                     'server' => $data['server_uri'] ?? '',
                     'client' => $data['client_uri'] ?? '',
                 ];
+            }
+        }
+
+        // Sync to DB if empty
+        $count = $this->pdo->query('SELECT COUNT(*) FROM trunks')->fetchColumn();
+        if ($count == 0 && !empty($trunks)) {
+            foreach ($trunks as $trunk) {
+                // Find password from auth
+                $password = '';
+                foreach ($sections as $key => $section) {
+                    if ($section['_name'] === $trunk['name'] . '-auth') {
+                        $sData = $this->asteriskConfig->getSectionByKey($key);
+                        if (isset($sData['type']) && $sData['type'] === 'auth') {
+                            $password = $sData['password'] ?? '';
+                        }
+                    }
+                }
+                $stmt = $this->pdo->prepare('INSERT OR IGNORE INTO trunks (name, host, username, password) VALUES (:name, :host, :username, :password)');
+                $stmt->execute([
+                    'name' => $trunk['name'],
+                    'host' => str_replace('sip:', '', $trunk['server']),
+                    'username' => str_replace('sip:', '', explode('@', $trunk['client'])[0] ?? ''),
+                    'password' => $password
+                ]);
             }
         }
 
@@ -69,18 +98,44 @@ class TrunkController
         $host = $data['host'];
         $username = $data['username'];
         $password = $data['password'];
+        $advanced = $data['advanced'] ?? [];
+
+        $errors = $this->validator->validate($data, [
+            'name' => 'required|min:3',
+            'host' => 'required',
+            'username' => 'required',
+            'password' => 'required|min:6',
+        ]);
+
+        if (!empty($errors)) {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Validation failed: ' . implode(', ', array_merge(...array_values($errors)))];
+            return $response->withHeader('Location', '/trunks/create')->withStatus(302);
+        }
+
+        // Save to DB
+        $stmt = $this->pdo->prepare('INSERT INTO trunks (name, host, username, password, advanced_data) VALUES (:name, :host, :username, :password, :advanced)');
+        $stmt->execute([
+            'name' => $name,
+            'host' => $host,
+            'username' => $username,
+            'password' => $password,
+            'advanced' => json_encode($advanced)
+        ]);
 
         $this->asteriskConfig->load($this->pjsipFile);
         
         // Registration
-        $this->asteriskConfig->setSection($name . "-reg#1", [
+        $regData = [
             'type' => 'registration',
             'outbound_auth' => $name . "-auth",
             'server_uri' => "sip:$host",
             'client_uri' => "sip:$username@$host",
             'contact_user' => $username,
             'retry_interval' => '60'
-        ]);
+        ];
+        // Apply advanced if they belong here
+        
+        $this->asteriskConfig->setSection($name . "-reg#1", $regData);
 
         // Auth
         $this->asteriskConfig->setSection($name . "-auth#1", [
@@ -97,7 +152,7 @@ class TrunkController
         ]);
 
         // Endpoint
-        $this->asteriskConfig->setSection($name . "#2", [
+        $endpointData = [
             'type' => 'endpoint',
             'context' => 'from-trunk',
             'disallow' => 'all',
@@ -105,7 +160,13 @@ class TrunkController
             'outbound_auth' => $name . "-auth",
             'aors' => $name,
             'direct_media' => 'no'
-        ]);
+        ];
+        // Merge advanced
+        foreach ($advanced as $k => $v) {
+            $endpointData[$k] = $v;
+        }
+
+        $this->asteriskConfig->setSection($name . "#2", $endpointData);
 
         // Identify
         $this->asteriskConfig->setSection($name . "#3", [
@@ -123,36 +184,24 @@ class TrunkController
     public function edit(Request $request, Response $response, array $args): Response
     {
         $name = $args['name'];
-        $this->asteriskConfig->load($this->pjsipFile);
-        $sections = $this->asteriskConfig->getFullSections();
         
-        $reg = null;
-        $auth = null;
+        $stmt = $this->pdo->prepare('SELECT * FROM trunks WHERE name = :name');
+        $stmt->execute(['name' => $name]);
+        $trunkDb = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        foreach ($sections as $key => $section) {
-            if ($section['_name'] === $name . "-reg" || $section['_name'] === $name) {
-                $data = $this->asteriskConfig->getSectionByKey($key);
-                if (isset($data['type'])) {
-                    if ($data['type'] === 'registration') $reg = $data;
-                }
-            }
-            if ($section['_name'] === $name . "-auth") {
-                $auth = $this->asteriskConfig->getSectionByKey($key);
-            }
-        }
-
-        if (!$reg) {
-            $_SESSION['flash'] = ['type' => 'error', 'message' => "Trunk $name not found!"];
+        if (!$trunkDb) {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => "Trunk $name not found in database!"];
             return $response->withHeader('Location', '/trunks')->withStatus(302);
         }
 
         return $this->renderer->template($response, 'trunks/edit.latte', [
             'user' => $_SESSION['user'],
             'trunk' => [
-                'name' => $name,
-                'host' => str_replace('sip:', '', $reg['server_uri'] ?? ''),
-                'username' => $auth['username'] ?? '',
-                'password' => $auth['password'] ?? ''
+                'name' => $trunkDb['name'],
+                'host' => $trunkDb['host'],
+                'username' => $trunkDb['username'],
+                'password' => $trunkDb['password'],
+                'advanced' => json_decode($trunkDb['advanced_data'] ?? '[]', true)
             ],
             'isNew' => false
         ]);
@@ -160,14 +209,69 @@ class TrunkController
 
     public function update(Request $request, Response $response, array $args): Response
     {
-        // Re-use store logic for update but we might want to be careful about not losing extra settings
-        // For simplicity in this task, we overwrite.
-        return $this->store($request, $response);
+        $name = $args['name'];
+        $data = $request->getParsedBody();
+        $host = $data['host'];
+        $username = $data['username'];
+        $password = $data['password'];
+        $advanced = $data['advanced'] ?? [];
+
+        // Update DB
+        $stmt = $this->pdo->prepare('UPDATE trunks SET host = :host, username = :username, password = :password, advanced_data = :advanced WHERE name = :name');
+        $stmt->execute([
+            'name' => $name,
+            'host' => $host,
+            'username' => $username,
+            'password' => $password,
+            'advanced' => json_encode($advanced)
+        ]);
+
+        $this->asteriskConfig->load($this->pjsipFile);
+        $sections = $this->asteriskConfig->getFullSections();
+        
+        foreach ($sections as $key => $section) {
+            if (str_starts_with($section['_name'], $name)) {
+                $sectionData = $this->asteriskConfig->getSectionByKey($key);
+                if (isset($sectionData['type'])) {
+                    if ($sectionData['type'] === 'registration') {
+                        $sectionData['server_uri'] = "sip:$host";
+                        $sectionData['client_uri'] = "sip:$username@$host";
+                        $sectionData['contact_user'] = $username;
+                        $this->asteriskConfig->setSection($key, $sectionData);
+                    } elseif ($sectionData['type'] === 'auth') {
+                        $sectionData['password'] = $password;
+                        $sectionData['username'] = $username;
+                        $this->asteriskConfig->setSection($key, $sectionData);
+                    } elseif ($sectionData['type'] === 'aor') {
+                        $sectionData['contact'] = "sip:$host";
+                        $this->asteriskConfig->setSection($key, $sectionData);
+                    } elseif ($sectionData['type'] === 'endpoint') {
+                        foreach ($advanced as $k => $v) {
+                            $sectionData[$k] = $v;
+                        }
+                        $this->asteriskConfig->setSection($key, $sectionData);
+                    } elseif ($sectionData['type'] === 'identify') {
+                        $sectionData['match'] = $host;
+                        $this->asteriskConfig->setSection($key, $sectionData);
+                    }
+                }
+            }
+        }
+
+        $this->asteriskConfig->save($this->pjsipFile);
+
+        $_SESSION['flash'] = ['type' => 'success', 'message' => "Trunk $name updated successfully!"];
+        return $response->withHeader('Location', '/trunks')->withStatus(302);
     }
 
     public function delete(Request $request, Response $response, array $args): Response
     {
         $name = $args['name'];
+
+        // Delete from DB
+        $stmt = $this->pdo->prepare('DELETE FROM trunks WHERE name = :name');
+        $stmt->execute(['name' => $name]);
+
         $this->asteriskConfig->load($this->pjsipFile);
         $sections = $this->asteriskConfig->getFullSections();
         

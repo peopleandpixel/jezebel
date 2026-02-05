@@ -4,6 +4,7 @@ namespace Jezebel\App\Controllers;
 
 use Jezebel\Core\Asterisk\AsteriskConfig;
 use Jezebel\Infrastructure\Config\ConfigService;
+use PDO;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -11,7 +12,8 @@ class SearchController
 {
     public function __construct(
         private ConfigService $configService,
-        private AsteriskConfig $asteriskConfig
+        private AsteriskConfig $asteriskConfig,
+        private PDO $db
     ) {}
 
     public function search(Request $request, Response $response): Response
@@ -53,6 +55,40 @@ class SearchController
                     ];
                 }
             }
+        }
+
+        // Search CDR by number or caller ID
+        try {
+            $stmt = $this->db->prepare("SELECT calldate, src, dst, clid FROM cdr WHERE src LIKE :q OR dst LIKE :q OR clid LIKE :q ORDER BY calldate DESC LIMIT 5");
+            $stmt->execute([':q' => '%' . $params['q'] . '%']);
+            $cdrRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($cdrRows as $row) {
+                $title = sprintf('CDR: %s %s → %s (%s)', $row['clid'] ?? '-', $row['src'] ?? '-', $row['dst'] ?? '-', $row['calldate'] ?? '');
+                $results[] = [
+                    'title' => $title,
+                    'url' => '/cdr?search=' . urlencode($params['q']),
+                    'type' => 'CDR'
+                ];
+            }
+        } catch (\Throwable $e) {
+            // ignore DB failures for search resilience
+        }
+
+        // Search EPM devices by MAC or extension
+        try {
+            $stmt = $this->db->prepare("SELECT mac, extension FROM epm_devices WHERE mac LIKE :q OR extension LIKE :q LIMIT 5");
+            $stmt->execute([':q' => '%' . $params['q'] . '%']);
+            $devRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($devRows as $row) {
+                $title = sprintf('Device: %s (ext %s)', $row['mac'], $row['extension'] ?? '');
+                $results[] = [
+                    'title' => $title,
+                    'url' => '/epm',
+                    'type' => 'Device'
+                ];
+            }
+        } catch (\Throwable $e) {
+            // ignore DB failures for search resilience
         }
 
         // Search Navigation/Pages

@@ -2,20 +2,106 @@
 
 namespace Jezebel\Core\Asterisk;
 
+use Jezebel\Infrastructure\Cache\CacheInterface;
 use RuntimeException;
 
 class AsteriskConfig
 {
     private array $sections = [];
+    private array $index = [];
+    private static array $cache = [];
+    private static array $indexCache = [];
+    private ?string $cacheDir;
+    private ?CacheInterface $cacheService;
+
+    public function __construct(?string $cacheDir = null, ?CacheInterface $cacheService = null)
+    {
+        $this->cacheDir = $cacheDir;
+        $this->cacheService = $cacheService;
+    }
 
     public function load(string $filePath): void
     {
+        if (isset(self::$cache[$filePath])) {
+            $this->sections = self::$cache[$filePath];
+            $this->index = self::$indexCache[$filePath] ?? [];
+            return;
+        }
+
         if (!file_exists($filePath)) {
-            throw new RuntimeException("Config file not found: $filePath");
+            $this->sections = [];
+            $this->index = [];
+            return;
+        }
+
+        $mtime = filemtime($filePath);
+
+        if ($this->cacheService) {
+            $cached = $this->cacheService->get('config:' . md5($filePath));
+            if ($cached && isset($cached['mtime']) && $cached['mtime'] === $mtime) {
+                $this->sections = $cached['data'];
+                $this->index = $cached['index'] ?? [];
+                self::$cache[$filePath] = $this->sections;
+                self::$indexCache[$filePath] = $this->index;
+                return;
+            }
+        }
+
+        $cacheFile = $this->getCacheFilePath($filePath);
+
+        if ($cacheFile && file_exists($cacheFile)) {
+            $cached = include $cacheFile;
+            if (isset($cached['mtime']) && $cached['mtime'] === $mtime) {
+                $this->sections = $cached['data'];
+                $this->index = $cached['index'] ?? [];
+                self::$cache[$filePath] = $this->sections;
+                self::$indexCache[$filePath] = $this->index;
+                return;
+            }
         }
 
         $content = file_get_contents($filePath);
         $this->parse($content);
+        
+        if ($this->cacheService) {
+            $this->cacheService->set('config:' . md5($filePath), [
+                'mtime' => $mtime,
+                'data' => $this->sections,
+                'index' => $this->index
+            ]);
+        }
+
+        if ($cacheFile) {
+            $this->writeToCache($cacheFile, $mtime);
+        }
+
+        self::$cache[$filePath] = $this->sections;
+        self::$indexCache[$filePath] = $this->index;
+    }
+
+    private function getCacheFilePath(string $filePath): ?string
+    {
+        if (!$this->cacheDir) {
+            return null;
+        }
+
+        if (!is_dir($this->cacheDir) && !mkdir($this->cacheDir, 0775, true) && !is_dir($this->cacheDir)) {
+            return null;
+        }
+
+        return $this->cacheDir . '/' . md5($filePath) . '.php';
+    }
+
+    private function writeToCache(string $cacheFile, int $mtime): void
+    {
+        $data = [
+            'mtime' => $mtime,
+            'data' => $this->sections,
+            'index' => $this->index
+        ];
+
+        $content = "<?php\nreturn " . var_export($data, true) . ";\n";
+        file_put_contents($cacheFile, $content);
     }
 
     public function parse(string $content): void
@@ -24,6 +110,7 @@ class AsteriskConfig
         $currentSection = null;
         $currentSectionKey = null;
         $this->sections = [];
+        $this->index = [];
         $sectionCounters = [];
 
         foreach ($lines as $line) {
@@ -56,6 +143,10 @@ class AsteriskConfig
                     '_templates' => $templates,
                     '_data' => []
                 ];
+
+                if (!isset($this->index[$sectionName])) {
+                    $this->index[$sectionName] = $currentSectionKey;
+                }
                 continue;
             }
 
@@ -95,6 +186,7 @@ class AsteriskConfig
         $result = [];
         foreach ($this->sections as $key => $section) {
             $data = [];
+            $data['_name'] = $section['_name'];
             foreach ($section['_data'] as $k => $v) {
                 if (isset($v['value'])) {
                     $data[$k] = $v['value'];
@@ -107,6 +199,13 @@ class AsteriskConfig
         return $result;
     }
 
+    public function readConfig(string $filename): array
+    {
+        // This is a helper for legacy calls that expect an array of sections
+        // We ignore $filename for now as it's usually already loaded or handled by the controller
+        return $this->getSections();
+    }
+
     public function getFullSections(): array
     {
         return $this->sections;
@@ -114,20 +213,11 @@ class AsteriskConfig
 
     public function getSection(string $name): ?array
     {
-        // Search for the first section matching the name (legacy support)
-        foreach ($this->sections as $key => $section) {
-            if ($section['_name'] === $name) {
-                $data = [];
-                foreach ($section['_data'] as $k => $v) {
-                    if (isset($v['value'])) {
-                        $data[$k] = $v['value'];
-                    } else {
-                        $data[$k] = array_map(fn($item) => $item['value'], $v);
-                    }
-                }
-                return $data;
-            }
+        $key = $this->index[$name] ?? null;
+        if ($key) {
+            return $this->getSectionByKey($key);
         }
+
         return null;
     }
 
@@ -164,6 +254,26 @@ class AsteriskConfig
             '_templates' => $templates,
             '_data' => $data
         ];
+
+        if (!isset($this->index[$name])) {
+            $this->index[$name] = $key;
+        }
+    }
+
+    public function removeSection(string $key): void
+    {
+        $name = $this->sections[$key]['_name'] ?? null;
+        unset($this->sections[$key]);
+        if ($name && ($this->index[$name] ?? null) === $key) {
+            unset($this->index[$name]);
+            // Re-index if there are other sections with same name
+            foreach ($this->sections as $k => $section) {
+                if ($section['_name'] === $name) {
+                    $this->index[$name] = $k;
+                    break;
+                }
+            }
+        }
     }
 
     public function generate(): string
@@ -202,8 +312,30 @@ class AsteriskConfig
 
     public function save(string $filePath): void
     {
-        if (file_put_contents($filePath, $this->generate()) === false) {
+        $content = $this->generate();
+        if (file_put_contents($filePath, $content) === false) {
             throw new RuntimeException("Could not save config file: $filePath");
         }
+        
+        $mtime = filemtime($filePath);
+
+        if ($this->cacheService) {
+            $this->cacheService->set('config:' . md5($filePath), [
+                'mtime' => $mtime,
+                'data' => $this->sections,
+                'index' => $this->index
+            ]);
+        }
+
+        $cacheFile = $this->getCacheFilePath($filePath);
+        if ($cacheFile) {
+            $this->writeToCache($cacheFile, $mtime);
+        }
+
+        self::$cache[$filePath] = $this->sections;
+    }
+    public static function clearStaticCache(): void
+    {
+        self::$cache = [];
     }
 }

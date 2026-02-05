@@ -33,6 +33,9 @@
                         </label>
                         <input type="text" name="pattern" placeholder="e.g. _0X. or _9." class="input input-bordered w-full" 
                                value="{$route['pattern'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'Pattern to match numbers dialed by internal extensions. _0X. matches numbers starting with 0.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -41,6 +44,9 @@
                         </label>
                         <input type="text" name="destination" placeholder="e.g. Dial(PJSIP/EXTEN@myprovider)" class="input input-bordered w-full" 
                                value="{$route['destination'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The trunk through which the call should be routed.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -51,6 +57,9 @@
                             <option value="dg" {if isset($route['context']) && $route['context'] == 'dg'}selected{/if}>dg</option>
                             <option value="from-internal" {if isset($route['context']) && $route['context'] == 'from-internal'}selected{/if}>from-internal</option>
                         </select>
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The dialplan context where this outbound route is active.'}</span>
+                        </label>
                     </div>
 
                     <div class="card-actions justify-end mt-8">

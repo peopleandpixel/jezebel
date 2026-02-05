@@ -21,7 +21,10 @@
     
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold">Outbound Routes</h1>
+            <div>
+                <h1 class="text-3xl font-bold">Outbound Routes</h1>
+                <p class="text-base-content/60 mt-1" x-show="showHelp">{_ 'help.outbound'|noescape}</p>
+            </div>
             <a href="/outbound/create" class="btn btn-primary">Add Outbound Route</a>
         </div>
 

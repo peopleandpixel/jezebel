@@ -3,8 +3,8 @@
 namespace Jezebel\Tests\App\Controllers;
 
 use Jezebel\App\Controllers\CDRController;
-use Jezebel\Core\CDR\CDRImporter;
 use Jezebel\Core\CDR\CDRService;
+use Jezebel\Core\Queue\QueueService;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -13,20 +13,20 @@ use Slim\Psr7\Response;
 class CDRControllerTest extends TestCase
 {
     private $cdrService;
-    private $cdrImporter;
+    private $queueService;
     private $renderer;
     private $controller;
 
     protected function setUp(): void
     {
         $this->cdrService = $this->createMock(CDRService::class);
-        $this->cdrImporter = $this->createMock(CDRImporter::class);
+        $this->queueService = $this->createMock(QueueService::class);
         $engine = $this->createMock(\Latte\Engine::class);
         $this->renderer = new TemplateRenderer($engine);
         
         $this->controller = new CDRController(
             $this->cdrService,
-            $this->cdrImporter,
+            $this->queueService,
             $this->renderer
         );
 
@@ -42,10 +42,10 @@ class CDRControllerTest extends TestCase
         $request->method('getQueryParams')->willReturn(['page' => 1]);
         $response = new Response();
 
-        // Expect import to be called
-        $this->cdrImporter->expects($this->once())
-            ->method('import')
-            ->willReturn(5);
+        // Expect import to be queued
+        $this->queueService->expects($this->once())
+            ->method('addTask')
+            ->with('cdr_import');
 
         $this->cdrService->method('getAll')->willReturn([]);
         $this->cdrService->method('count')->willReturn(0);

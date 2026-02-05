@@ -1,0 +1,79 @@
+{layout '../layout.latte'}
+
+{block title}Wizard - Step 2: Extensions{/block}
+
+{block content}
+<div class="flex items-center justify-center min-h-screen bg-grid p-4">
+    <div class="card w-full max-w-2xl bg-base-100 shadow-2xl">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="card-title text-2xl font-bold">Step 2: Extensions</h2>
+                <ul class="steps steps-horizontal">
+                    <li class="step step-primary">Trunk</li>
+                    <li class="step step-primary">Extensions</li>
+                    <li class="step">Voicemail</li>
+                    <li class="step">Finish</li>
+                </ul>
+            </div>
+            
+            <p class="mb-6">Add your internal extensions (SIP users).</p>
+            
+            <form action="/wizard/step2" method="POST" id="extensions-form">
+                {var $csrf = csrf_token()}
+                <input type="hidden" name="{$csrf['nameKey']}" value="{$csrf['name']}">
+                <input type="hidden" name="{$csrf['valueKey']}" value="{$csrf['value']}">
+                <div id="extensions-container">
+                    <div class="extension-row grid grid-cols-2 gap-4 mb-4 border p-4 rounded-lg relative">
+                        <div class="form-control w-full">
+                            <label class="label"><span class="label-text">Extension Number</span></label>
+                            <input type="text" name="extensions[0][number]" value="100" class="input input-bordered w-full" required />
+                        </div>
+                        <div class="form-control w-full">
+                            <label class="label"><span class="label-text">Password</span></label>
+                            <input type="text" name="extensions[0][password]" value="pass100" class="input input-bordered w-full" required />
+                        </div>
+                    </div>
+                    <div class="extension-row grid grid-cols-2 gap-4 mb-4 border p-4 rounded-lg relative">
+                        <div class="form-control w-full">
+                            <label class="label"><span class="label-text">Extension Number</span></label>
+                            <input type="text" name="extensions[1][number]" value="101" class="input input-bordered w-full" required />
+                        </div>
+                        <div class="form-control w-full">
+                            <label class="label"><span class="label-text">Password</span></label>
+                            <input type="text" name="extensions[1][password]" value="pass101" class="input input-bordered w-full" required />
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-outline btn-sm mb-6" onclick="addExtension()">+ Add Another Extension</button>
+
+                <div class="card-actions justify-between mt-6">
+                    <a href="/wizard/step1" class="btn btn-ghost">Back</a>
+                    <button type="submit" class="btn btn-primary">Next: Voicemail</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+let extensionCount = 2;
+function addExtension() {
+    const container = document.getElementById('extensions-container');
+    const div = document.createElement('div');
+    div.className = 'extension-row grid grid-cols-2 gap-4 mb-4 border p-4 rounded-lg relative';
+    div.innerHTML = ' \
+        <div class="form-control w-full"> \
+            <label class="label"><span class="label-text">Extension Number</span></label> \
+            <input type="text" name="extensions[' + extensionCount + '][number]" value="' + (100 + extensionCount) + '" class="input input-bordered w-full" required /> \
+        </div> \
+        <div class="form-control w-full"> \
+            <label class="label"><span class="label-text">Password</span></label> \
+            <input type="text" name="extensions[' + extensionCount + '][password]" value="pass' + (100 + extensionCount) + '" class="input input-bordered w-full" required /> \
+        </div> \
+    ';
+    container.appendChild(div);
+    extensionCount++;
+}
+</script>
+{/block}

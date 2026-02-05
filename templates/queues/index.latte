@@ -20,7 +20,10 @@
     
     <div class="p-8 w-full h-full bg-grid">
         <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold">Call Queues</h1>
+            <div>
+                <h1 class="text-3xl font-bold">Call Queues</h1>
+                <p class="text-base-content/60 mt-1" x-show="showHelp">{_ 'Queues are used to hold callers until an agent (member) becomes available to take the call.'}</p>
+            </div>
             <a href="/queues/create" class="btn btn-primary">Add Queue</a>
         </div>
 

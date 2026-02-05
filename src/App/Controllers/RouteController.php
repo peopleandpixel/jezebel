@@ -5,6 +5,7 @@ namespace Jezebel\App\Controllers;
 use Jezebel\Core\Asterisk\AsteriskConfig;
 use Jezebel\Infrastructure\Config\ConfigService;
 use Jezebel\Infrastructure\Renderer\TemplateRenderer;
+use PDO;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -15,7 +16,8 @@ class RouteController
     public function __construct(
         private ConfigService $configService,
         private TemplateRenderer $renderer,
-        private AsteriskConfig $asteriskConfig
+        private AsteriskConfig $asteriskConfig,
+        private PDO $pdo
     ) {
         $asteriskPath = $this->configService->getSettings()['asterisk']['config_path'] ?? '/etc/asterisk/';
         $this->extensionsFile = $asteriskPath . 'extensions.conf';

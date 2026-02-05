@@ -113,6 +113,9 @@ class IVRCompiler
                     } else if ($trueNode) {
                         $output .= "ExecIf($condition?NoOp(Condition True))\n";
                         $output .= $this->compileNode($trueNode, $nodes, $contextExtensions, $depth + 1);
+                    } else if ($falseNode) {
+                        $output .= "ExecIf(!$condition?NoOp(Condition False))\n";
+                        $output .= $this->compileNode($falseNode, $nodes, $contextExtensions, $depth + 1);
                     } else {
                         $output .= "Hangup()\n";
                     }
@@ -132,6 +135,42 @@ class IVRCompiler
 
             case 'hangup':
                 $output .= "Hangup()\n";
+                break;
+
+            case 'dial':
+                $dest = $node['data']['destination'] ?? '';
+                $timeout = $node['data']['timeout'] ?? 30;
+                if ($dest) {
+                    $output .= "Dial(PJSIP/$dest,$timeout)\n";
+                }
+                $nextNode = $this->getNextNode($node, $nodes);
+                if ($nextNode) {
+                    $output .= $this->compileNode($nextNode, $nodes, $contextExtensions, $depth + 1);
+                } else {
+                    $output .= "Hangup()\n";
+                }
+                break;
+
+            case 'voicemail':
+                $mailbox = $node['data']['mailbox'] ?? '';
+                if ($mailbox) {
+                    $output .= "Voicemail($mailbox,u)\n";
+                }
+                $output .= "Hangup()\n";
+                break;
+
+            case 'setvar':
+                $name = $node['data']['name'] ?? '';
+                $value = $node['data']['value'] ?? '';
+                if ($name) {
+                    $output .= "Set($name=$value)\n";
+                }
+                $nextNode = $this->getNextNode($node, $nodes);
+                if ($nextNode) {
+                    $output .= $this->compileNode($nextNode, $nodes, $contextExtensions, $depth + 1);
+                } else {
+                    $output .= "Hangup()\n";
+                }
                 break;
 
             case 'menu':

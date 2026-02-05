@@ -33,6 +33,9 @@
                         </label>
                         <input type="text" name="pattern" placeholder="e.g. _X. or 12345678" class="input input-bordered w-full" 
                                value="{$route['pattern'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The phone number (DID) to match for incoming calls. _X. matches any number.'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -41,6 +44,9 @@
                         </label>
                         <input type="text" name="destination" placeholder="e.g. Dial(PJSIP/6001)" class="input input-bordered w-full" 
                                value="{$route['destination'] ?? ''}" required />
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'Where the call should be sent (e.g., an extension, a queue, or an IVR).'}</span>
+                        </label>
                     </div>
 
                     <div class="form-control w-full mt-4">
@@ -53,6 +59,9 @@
                             <option value="from-fonial" {if isset($route['context']) && $route['context'] == 'from-fonial'}selected{/if}>from-fonial</option>
                             <option value="from-trunk" {if isset($route['context']) && $route['context'] == 'from-trunk'}selected{/if}>from-trunk</option>
                         </select>
+                        <label class="label" x-show="showHelp">
+                            <span class="label-text-alt text-info">{_ 'The dialplan context where incoming calls from the provider arrive.'}</span>
+                        </label>
                     </div>
 
                     <div class="card-actions justify-end mt-8">
